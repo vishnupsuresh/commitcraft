@@ -32,3 +32,40 @@ It's possible there might be a mix-up with some different names:
 *   **Project Astra:** This is a new AI agent project announced by **Google** (not OpenAI) during their Google I/O keynote in **May 2024**. It focuses on multimodal, real-time assistance.
 *   **GPT series:** OpenAI has released models like GPT-4 and GPT-4o, but they have not announced a "GPT-6" or a product specifically named "Astra."
 If you were thinking of something else or if "GPT-6 Astra" is a term from a specific document you have, please let me know and I can try searching again!
+
+What changed, and what does it tell about what "the model said" means?:
+With search enabled it was able to give me the correct response with citations and detailed information. With search disabled the model was unable to fetch accurate data. Also instead of saying it didn't know, it gave me false information like Google releasing Project Astra back in 2024. 
+The "model said" tells me that it will try to spit out some information instead of denying a request, showing an inability to "fail" and that the response may not reflect whatever data it was trained on. 
+
+Experiment 3: 
+
+Prompt: What is GPT-6 Astra? (sent via llm.py)
+
+Response: 
+It appears there is a misunderstanding or a conflation of terms. **There is no official product or technology called "GPT-6 Astra."**
+
+It is likely that you are combining names from two different major AI developments from two different companies: **OpenAI** and **Google**.
+
+Here is the breakdown of the two separate entities:
+
+### 1. GPT-6 (OpenAI)
+*   **What it is:** A hypothetical, future version of OpenAI’s Large Language Model (LLM).
+*   **Status:** As of now, GPT-6 has **not been released or officially detailed** by OpenAI. The current state-of-the-art models from OpenAI are the GPT-4 series and the newer GPT-4o (Omni). 
+*   **Expectation:** When it eventually arrives, it is expected to be significantly more powerful, capable of better reasoning, and more advanced than GPT-4.
+
+### 2. Project Astra (Google DeepMind)
+*   **What it is:** A "universal AI agent" announced by Google at Google I/O in May 2024.
+*   **Status:** It is a real project currently in development.
+*   **Capabilities:** Unlike a standard chatbot, Project Astra is designed to be **multimodal and real-time**. This means it can "see" through a phone camera, "hear" your voice, and "talk" back to you with very low latency. It can remember where you left your glasses or explain a piece of code it sees on a screen in real-time.
+
+### Summary of the Confusion
+| Term | Company | Status | Nature |
+| :--- | :--- | :--- | :--- |
+| **GPT-6** | OpenAI | Hypothetical/Future | Next-gen Language Model |
+| **Project Astra** | Google | In Development | Multimodal AI Agent |
+
+**If you saw "GPT-6 Astra" in a headline or a video, it was likely clickbait or a mistake combining the names of the two most anticipated upcoming AI technologies.**
+
+Observations:
+The model does not know anythign about the GPT-6 Astra project release, insisting it is a combination of OenAI's rumored GPT 6 and Google's Project Astra saying a headline I may have seen it from is clickbait. 
+When it doesn't know, the model fabricates a confident answer that the user is confused and wrong about what they are asking about. It pretty much says "I know everything and you are wrong and here is why". 
