@@ -21,3 +21,9 @@ Did:      parser now takes the first valid object and logs the rest
 ```
 
 ---
+
+## Lab 1 - Vishnu Suresh
+Input: asked llm.py directly "What is GPT-6 Astra?" with no search/tools attached
+Expected: Either a correct answer, or an admission of not knowing 
+Got: A confident, fully wrong answer, claimed no such product exists, fabricated a comparison table conflating it with Google's 2024 "Project Astra," and told the user they were likely confused by "clickbait"
+Did: Documented the training-cutoff behavior in findings.md; noted the model defaults to confident fabrication rather than expressing uncertainty when it lacks knowledge

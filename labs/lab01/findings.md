@@ -68,4 +68,9 @@ Here is the breakdown of the two separate entities:
 
 Observations:
 The model does not know anythign about the GPT-6 Astra project release, insisting it is a combination of OenAI's rumored GPT 6 and Google's Project Astra saying a headline I may have seen it from is clickbait. 
-When it doesn't know, the model fabricates a confident answer that the user is confused and wrong about what they are asking about. It pretty much says "I know everything and you are wrong and here is why". 
+When it doesn't know, the model fabricates a confident answer that the user is confused and wrong about what they are asking about. It pretty much says "I know everything and you are wrong and here is why".
+
+Experiment 4:
+
+Results:
+2K,6K, 15K, 30K, 60K, 90K, 120K all passed on the first attempt, and at about 130K it failed with no response returned. But ran it 5 more times and it passed. the first failure at 130 probably seems to have been a time out error rather than a true limit. 
