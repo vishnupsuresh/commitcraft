@@ -27,3 +27,11 @@ Input: asked llm.py directly "What is GPT-6 Astra?" with no search/tools attache
 Expected: Either a correct answer, or an admission of not knowing 
 Got: A confident, fully wrong answer, claimed no such product exists, fabricated a comparison table conflating it with Google's 2024 "Project Astra," and told the user they were likely confused by "clickbait"
 Did: Documented the training-cutoff behavior in findings.md; noted the model defaults to confident fabrication rather than expressing uncertainty when it lacks knowledge
+
+---------------------------------------
+
+## Lab 2 - Vishnu Suresh, Benny Young, Rithik Trehan
+Input: I entered "10.500" as the dollar amount when running the other group's spec implementation (their-spec-implemented/split_bill.py)
+Expected: Should either be accepted as valid (since $10.500 numerically equals $10.50, a legitimate cent value) or a clear reason given for rejection
+Got: It rejected with "Amount is not to the cent (too many decimal places)" — the check counts digits typed after the decimal point rather than checking whether the value itself represents a whole number of cents
+Did: We then logged this as an open question in questions.md rather than fixing it, since the deliverable for Lab 2 is the agent's output as generated from their spec, not a corrected version 
