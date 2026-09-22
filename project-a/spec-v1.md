@@ -78,6 +78,8 @@ Points are:
 - draw = 1
 - loss = 0
 
+A forfeit contributes 0-0 to both teams' goal tallies.
+
 
 ## 4. Result Format
 Return type: a list of per-team records. Each record is an object.
@@ -163,6 +165,8 @@ At minimum, the following should be treated as invalid input:
 | Forfeit tiebreaker | Team with fewer forfeits ranks higher |
 | All statistical tiebreakers tied | Deliberate to official coin-toss result, do NOT try to invent or simulate the result |
 | Filtered result is empty | Returns every team back with all stats set to 0 and positions set to 1 |
+
+(Note that some of the tests for edge cases in this section are also tested within the tests for Section 5)
 
 ## 8. Minimum Test Requirements
 The test suite must contain at least one test for every edge case in Section 6.
