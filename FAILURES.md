@@ -35,3 +35,10 @@ Input: I entered "10.500" as the dollar amount when running the other group's sp
 Expected: Should either be accepted as valid (since $10.500 numerically equals $10.50, a legitimate cent value) or a clear reason given for rejection
 Got: It rejected with "Amount is not to the cent (too many decimal places)" — the check counts digits typed after the decimal point rather than checking whether the value itself represents a whole number of cents
 Did: We then logged this as an open question in questions.md rather than fixing it, since the deliverable for Lab 2 is the agent's output as generated from their spec, not a corrected version 
+
+
+## Lab 3 - Vishnu Suresh, Benny Young, Rithik Trehan
+
+The original property-based test was not actually using Hypothesis, so the Lab 3 checker did not recognize it as a property-based test.
+
+I changed the test to use `@given` and Hypothesis strategies to generate future match dates and scores. I also changed the comparison so the entire standings result must remain unchanged after future matches are added.
