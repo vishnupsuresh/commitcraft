@@ -39,6 +39,10 @@ Did: We then logged this as an open question in questions.md rather than fixing 
 
 ## Lab 3 - Vishnu Suresh, Benny Young, Rithik Trehan
 
-The original property-based test was not actually using Hypothesis, so the Lab 3 checker did not recognize it as a property-based test.
+Input: Asked the model to create the required property-based test for Section 8, where adding future-only matches must not change standings as of an earlier date.
 
-I changed the test to use `@given` and Hypothesis strategies to generate future match dates and scores. I also changed the comparison so the entire standings result must remain unchanged after future matches are added.
+Expected: A Hypothesis property-based test using @given and generated valid future match data that verifies standings(R, d) == standings(R + F, d).
+
+Got: The model returned a manually written pytest test with hard-coded past and future matches. It did not use Hypothesis or @given, so the course checker reported that no property-based test was found.
+
+Did: Replaced the manual test with a Hypothesis test using @given and generated future dates and goal values, and changed the assertion to compare the complete standings results.
