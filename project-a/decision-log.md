@@ -2,7 +2,7 @@
 
 This log summarizes the main decisions made while building and testing the intramural standings tool with the coding agent.
 
-## Decision 1 — Property-based testing
+## Decision 1: Property-based testing
 
 ### What we asked
 We asked the model to create the required property-based test for the rule that adding future-only matches must not change standings as of an earlier date.
@@ -25,7 +25,7 @@ This allowed the test to check many different future-match combinations automati
 
 ---
 
-## Decision 2 — Comparing the entire standings result
+## Decision 2: Comparing the entire standings result
 
 ### What we asked
 We reviewed whether the future-results test correctly proved that future matches had no effect on earlier standings.
@@ -42,7 +42,7 @@ This means future matches must not change statistics, positions, team membership
 
 ---
 
-## Decision 3 — Conflict in the original specification
+## Decision 3: Conflict in the original specification
 
 ### What we discovered
 While testing future matches, we found a conflict in spec-v1.md.
@@ -64,7 +64,7 @@ for future-only matches F.
 
 ---
 
-## Decision 4 — Simplifying the test suite
+## Decision 4: Simplifying the test suite
 
 ### What we reviewed
 The initial test suite had many small files, often with one closely related behavior per file.
@@ -88,7 +88,7 @@ The behaviors were grouped by topic rather than placing every individual case in
 
 ---
 
-## Decision 5 — Invalid input behavior
+## Decision 5: Invalid input behavior
 
 ### What we learned
 Writing acceptance tests forced us to make several vague invalid-input rules more precise.
@@ -113,7 +113,7 @@ Saying that input is simply "invalid" was not precise enough for every case.
 
 ---
 
-## Decision 6 — Tie handling
+## Decision 6: Tie handling
 
 ### What we reviewed
 The standings rules eventually reach an official coin toss if all statistical tiebreakers remain tied.
@@ -130,6 +130,29 @@ The specification says the official Intramural Coordinator performs the coin tos
 
 ---
 
+## Decision 7: Pre-submission review found no CLI
+
+### What we asked
+We gave Claude (Cowork) the repo and the Project A handout and asked it to check the project against the rubric, then to fix what it found.
+
+### What came back
+- `standings.py` was only a Python function. There was no `main()`, no file parsing and no exit codes, even though spec-v1's synopsis is a shell command. spec-v1 also never defined the file format, stdout, stderr or exit codes.
+- Bugs found by probing: `True` accepted as 1 goal (`bool` is a subclass of `int`); `20670101` and `2067-W01-1` accepted as dates (Python 3.11+ `fromisoformat` is lenient); a forfeit with a score silently ignored the score.
+- The spec did not settle three A1 questions: team withdrawal, circular head-to-head, and whether head-to-head is re-applied to a subgroup.
+- Tests mostly asserted relative order, and the property test only ever added future matches between two brand-new teams.
+- Dead code: sorting one-element groups, `pts += 0` lines, and `are_tied` redefined inside the loop.
+
+### What we accepted
+- Added a CLI: CSV input with a fixed header, fixed-width table on stdout, `standings: error: ...` on stderr, exit codes 0/1/2/3.
+- Rewrote the ranking as one key tuple per team `(points, h2h, GD, GF, -forfeits)` so the tiebreaker order is visible in one line and the separate `are_tied` check is gone.
+- Chose: head-to-head group fixed once (no subgroup re-application); circular results fall to goal difference; withdrawal is a non-goal; tied teams print in name order.
+- Added CLI tests with exact output, tests for each new rule, and a property test that generates both past and future matches.
+
+### What we rejected or changed
+TODO(team): record anything from this review you disagreed with or edited, and why.
+
+---
+
 ## Final result
 
 The implementation is now supported by:
@@ -137,6 +160,7 @@ The implementation is now supported by:
 - the original specification in spec-v1.md
 - the revised specification in spec-v2.md
 - the changes documented in SPEC-DIFF.md
-- eight organized acceptance/property test files
-- a Hypothesis property-based test
+- a command-line interface with exact output and exit codes (test_cli.py)
+- topic-grouped acceptance tests, one or more per spec-v2 edge case
+- two Hypothesis property-based tests
 - this decision log documenting the important changes made during development

@@ -66,3 +66,17 @@ def test_goal_difference_is_goals_for_minus_against(make_match):
     team1 = next(row for row in table if row["team"] == "Team1")
 
     assert team1["goal_difference"] == -3
+
+
+def test_tied_teams_listed_in_name_order_regardless_of_input_order(make_match):
+    # Coin toss pending: same position, and a fixed display order by code point
+    # ("Zed" < "alpha" because uppercase letters sort first).
+    results = [
+        make_match("2067-01-01", "alpha", "X", 1, 0),
+        make_match("2067-01-02", "Zed", "Y", 1, 0),
+    ]
+
+    table = standings(results, "2067-01-03")
+
+    assert [(r["position"], r["team"]) for r in table[:2]] == [(1, "Zed"), (1, "alpha")]
+    assert standings(list(reversed(results)), "2067-01-03") == table

@@ -74,3 +74,37 @@ def test_invalid_forfeit_value_is_rejected(make_match):
 
     with pytest.raises(InvalidInputError):
         standings(results, "2067-01-02")
+
+
+def test_boolean_goals_are_rejected(make_match):
+    # bool is a subclass of int in Python; True must not count as 1 goal.
+    results = [make_match("2067-01-01", "Team1", "Team2", True, False)]
+
+    with pytest.raises(InvalidInputError):
+        standings(results, "2067-01-02")
+
+
+def test_forfeit_with_a_score_is_rejected(make_match):
+    results = [make_match("2067-01-01", "Team1", "Team2", 5, 0, forfeit_by="away")]
+
+    with pytest.raises(InvalidInputError):
+        standings(results, "2067-01-02")
+
+
+@pytest.mark.parametrize("bad_name", ["", 7, None])
+def test_empty_or_non_string_team_name_is_rejected(make_match, bad_name):
+    results = [make_match("2067-01-01", bad_name, "Team2", 1, 0)]
+
+    with pytest.raises(InvalidInputError):
+        standings(results, "2067-01-02")
+
+
+def test_invalid_record_after_as_of_is_still_rejected(make_match):
+    # Every record is validated, even ones the date filter would drop.
+    results = [
+        make_match("2067-01-01", "Team1", "Team2", 1, 0),
+        make_match("2067-12-01", "Team1", "Team1", 1, 0),
+    ]
+
+    with pytest.raises(InvalidInputError):
+        standings(results, "2067-01-02")

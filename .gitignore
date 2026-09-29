@@ -12,3 +12,4 @@ venv/
 
 # instructor notes, never in the student template
 SETUP-FOR-INSTRUCTOR.md
+.hypothesis/

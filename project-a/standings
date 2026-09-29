@@ -1,0 +1,3 @@
+#!/bin/sh
+# Lets the tool run as `./standings results.csv --as-of YYYY-MM-DD`, matching spec-v2 section 1.
+exec python3 "$(dirname "$0")/standings.py" "$@"

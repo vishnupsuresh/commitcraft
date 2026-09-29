@@ -33,6 +33,10 @@ def test_match_after_as_of_date_is_excluded(make_match):
         "not-a-date",
         "",
         None,
+        "20670601",
+        "2067-W01-1",
+        "2067-6-1",
+        "2067-06-01T00:00",
     ],
 )
 def test_invalid_match_date_is_rejected(make_match, bad_date):
@@ -53,6 +57,8 @@ def test_invalid_match_date_is_rejected(make_match, bad_date):
         "not-a-date",
         "",
         None,
+        "20670607",
+        "2067-W23-1",
     ],
 )
 def test_invalid_as_of_date_is_rejected(make_match, bad_as_of):
