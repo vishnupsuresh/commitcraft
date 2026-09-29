@@ -133,12 +133,12 @@ The specification says the official Intramural Coordinator performs the coin tos
 ## Decision 7: Pre-submission review found no CLI
 
 ### What we asked
-We gave Claude (Cowork) the repo and the Project A handout and asked it to check the project against the rubric, then to fix what it found.
+We decided to give Claude (Cowork) the repo and the Project A handout and asked it to check the project against the rubric, then to discuss & suggest fixes to the issues it found.
 
 ### What came back
 - `standings.py` was only a Python function. There was no `main()`, no file parsing and no exit codes, even though spec-v1's synopsis is a shell command. spec-v1 also never defined the file format, stdout, stderr or exit codes.
-- Bugs found by probing: `True` accepted as 1 goal (`bool` is a subclass of `int`); `20670101` and `2067-W01-1` accepted as dates (Python 3.11+ `fromisoformat` is lenient); a forfeit with a score silently ignored the score.
-- The spec did not settle three A1 questions: team withdrawal, circular head-to-head, and whether head-to-head is re-applied to a subgroup.
+- Bugs found by probing: `True` was accepted as 1 goal (`bool` is a subclass of `int`); `20670101` and `2067-W01-1` were accepted as dates (Python 3.11+ `fromisoformat` is lenient); a forfeit with a score silently ignored the score.
+- The spec did not settle three questions that were required in the PDF: team withdrawal, circular head-to-head, and whether head-to-head is re-applied to a subgroup.
 - Tests mostly asserted relative order, and the property test only ever added future matches between two brand-new teams.
 - Dead code: sorting one-element groups, `pts += 0` lines, and `are_tied` redefined inside the loop.
 
@@ -149,7 +149,9 @@ We gave Claude (Cowork) the repo and the Project A handout and asked it to check
 - Added CLI tests with exact output, tests for each new rule, and a property test that generates both past and future matches.
 
 ### What we rejected or changed
-TODO(team): record anything from this review you disagreed with or edited, and why.
+- Completely rewriting / reworking systems - we believed this was too much tampering with our systems, since if AI can both read the code and write the tests, that's obviously not how tests work
+- We were careful on what edits on the standings.py code to accept, since changes that are really large sorta defeat the point of having spec'd out the behavior before-hand
+- Claude attempted to suggest a lot of extraneous bloat on the spec that we ultimately cut out in the interest of keeping the scale reasonable for the extent of this project
 
 ---
 
