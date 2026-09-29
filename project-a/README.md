@@ -63,9 +63,9 @@ pytest
 
 `standings(results, as_of)` can also be called from Python with a list of dicts using the CSV's field names (goals as `int` or `None`). It raises `InvalidInputError` instead of exiting.
 
-## Weaknesses and how to fix them
+## Implementation Weaknesses
 
-- **Head-to-head cost.** `h2h()` rescans every match for every team: O(teams x matches). Fine for a league. Fix if needed: precompute head-to-head points per points-group in one pass.
-- **Wide characters.** Column widths use `len()`, so names with emoji or CJK characters misalign. Fix: measure with `unicodedata.east_asian_width` or the `wcwidth` package.
-- **One error per run.** A file with many bad lines needs several runs to fix. Fix: collect all errors and print each, then exit 1 (the spec would need to change first).
-- **Whole file in memory.** Fine for a season's results; not for huge files.
+- **Head-to-head cost;** `h2h()` rescans every match for every team causing O(teams * matches), which can be really large if you have a lot of teams and a lot of matches
+- **Wide characters;** Column widths use `len()`, so names with emoji or CJK characters can misalign. potentail fix: measuring with `unicodedata.east_asian_width` or the `wcwidth` package.
+- **One error per run;** a file with many bad lines needs several runs to fix. the fix: collect all errors and print each, then exit 1 (would require changing the spec)
+- **Whole file in memory;** a large file could be really bad
