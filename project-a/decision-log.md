@@ -21,7 +21,9 @@ It checked one example, but it was not actually a property-based test because it
 ### What we changed
 We changed the test to use Hypothesis and `@given` so that different future dates and scores are generated automatically.
 
-This made the test a real property-based test instead of checking only one fixed example.
+We later strengthened it further so that the generated future matches can involve both existing teams and completely new teams.
+
+This made the test check the property over many generated inputs instead of checking only one fixed example.
 
 ---
 
@@ -36,13 +38,14 @@ The first version of the test mainly checked that the statistics for teams alrea
 That was not enough because a future match could introduce a completely new team while leaving the original teams unchanged.
 
 ### What we changed
-We changed the test so that it compares the entire standings result.
+We changed the property test so that it compares the entire standings result.
 
 Now future matches cannot change:
 
 - team statistics
 - positions
 - the teams appearing in the table
+- row order
 - any other returned field
 
 ---
@@ -73,24 +76,27 @@ standings(R, d) == standings(R + F, d)
 ## 4. Test Organization
 
 ### What we asked
-We asked the coding assistant to simplify the test suite because there were many separate test files with closely related tests.
+We asked the coding assistant to simplify the test suite because there were many separate test files with closely related behaviors.
 
 ### What it gave us
 The tests were reorganized into broader categories instead of keeping almost every case in its own file.
 
 ### What we changed
-We kept the test coverage but grouped related tests into these files:
+We grouped the tests by topic.
 
-- test_team_names.py
+The current test files are:
+
+- test_cli.py
 - test_dates.py
-- test_invalid_inputs.py
-- test_scoring_and_forfeits.py
-- test_tiebreakers.py
-- test_ties_and_format.py
 - test_empty_results.py
 - test_future_results_property.py
+- test_invalid_inputs.py
+- test_scoring_and_forfeits.py
+- test_team_names.py
+- test_tiebreakers.py
+- test_ties_and_format.py
 
-This made the tests easier to read without removing the behaviors being tested.
+This made the tests easier to read while keeping the edge-case coverage.
 
 ---
 
@@ -109,7 +115,7 @@ We changed the match results in the test so that only Team1 and Team2 were tied 
 
 Team1 had beaten Team2 directly, so the head-to-head rule correctly ranked Team1 above Team2.
 
-After this change, all 41 tests passed.
+This showed that the problem was the test setup, not the standings logic.
 
 ---
 
@@ -121,20 +127,25 @@ We asked the coding assistant to help create tests for malformed and invalid mat
 ### What we found
 Some invalid-input behavior in the original specification was too general to test precisely.
 
+We also found several Python-specific cases that could cause the implementation to accept data that the specification did not intend.
+
 ### What we changed
-`spec-v2.md` makes several cases explicit, including:
+`spec-v2.md` now explicitly defines cases including:
 
 - malformed dates
+- dates that are not exactly `YYYY-MM-DD`
 - non-string team names
 - empty or whitespace-only team names
-- a team playing itself
+- teams playing themselves
 - negative goals
 - non-integer goals
+- boolean goal values
 - missing scores
 - invalid forfeit values
+- a forfeit record that also contains a score
 - malformed match records
 
-This made the expected behavior easier to test.
+This made the expected behavior precise enough to test.
 
 ---
 
@@ -146,8 +157,153 @@ We asked the coding assistant how the program should behave if every statistical
 ### What we decided
 The program does not perform or simulate the final coin toss.
 
-If teams are still tied after the statistical rules, they share the same position.
+If teams are still tied after all statistical tiebreakers, they share the same position.
 
-The next team receives the next appropriate position after the tied places.
+The next distinct team's position skips the correct number of ranks.
 
-This keeps the program deterministic while leaving the real coin toss to the Intramural Coordinator.
+Teams that share a position are displayed in a deterministic name order so the printed output is still stable.
+
+### Why
+The official coin toss is outside the program, and simulating one would make the tool nondeterministic.
+
+---
+
+## 8. Command-Line Interface
+
+### What we reviewed
+During a pre-submission review, we compared the repository against the assignment requirement that the submission be a working command-line tool.
+
+### What we found
+The earlier implementation mainly exposed the Python function:
+
+standings(results, as_of)
+
+but did not fully implement the command shown in the specification:
+
+standings RESULTS_FILE --as-of YYYY-MM-DD
+
+It also did not fully define the results-file format, stdout, stderr, or exit codes.
+
+### What we changed
+We added a real command-line interface.
+
+The tool can now be run as:
+
+./standings RESULTS_FILE --as-of YYYY-MM-DD
+
+or:
+
+python3 standings.py RESULTS_FILE --as-of YYYY-MM-DD
+
+We added:
+
+- CSV file parsing
+- command-line argument parsing
+- exact stdout table formatting
+- stderr error messages
+- exit codes
+- unreadable-file handling
+- malformed-file handling
+- command-line tests in `test_cli.py`
+
+---
+
+## 9. Exact Date Format
+
+### What we found
+The code originally relied on Python's `date.fromisoformat()`.
+
+Newer Python versions accept some ISO date forms other than the exact format intended by our specification, such as compact or week-date forms.
+
+### What we changed
+We added an exact-format check before converting the date.
+
+Dates must now match:
+
+YYYY-MM-DD
+
+and must also be real calendar dates.
+
+This prevents inputs such as `20670101`, `2067-W01-1`, or `2067-6-1` from being accepted.
+
+---
+
+## 10. Boolean Goal Values
+
+### What we found
+Python treats booleans as a subclass of integers.
+
+That means:
+
+isinstance(True, int)
+
+returns True.
+
+An implementation using only `isinstance(value, int)` could therefore accidentally treat `True` as one goal.
+
+### What we changed
+The validation now requires goal values to have the exact integer type rather than accepting booleans as integers.
+
+---
+
+## 11. Forfeit Records With Scores
+
+### What we found
+The earlier code could receive a match that contained both a forfeit and a numerical score.
+
+The specification did not say whether the score or the forfeit should take priority.
+
+### What we decided
+A forfeit record must leave both goal fields empty.
+
+If a match contains both a forfeit and a score, the input is rejected instead of making the program guess which information is correct.
+
+---
+
+## 12. Head-to-Head Subgroups
+
+### What we reviewed
+The original specification said that head-to-head points should be calculated among teams in the tied group, but it did not say whether the group should be recalculated if head-to-head separates only some teams.
+
+### What we decided
+The head-to-head group is formed once from all teams tied on total points.
+
+Head-to-head is calculated once for that group.
+
+If some teams remain tied after that calculation, the program moves to goal difference rather than recalculating head-to-head using a smaller subgroup.
+
+This behavior is now stated explicitly in `spec-v2.md` and tested.
+
+---
+
+## 13. Withdrawn Teams
+
+### What we reviewed
+The assignment asks what should happen if a team withdraws during the season.
+
+### What we found
+The results-file format has no field or record type that marks a team as withdrawn.
+
+### What we decided
+Withdrawal is not represented as a special event by the tool.
+
+If a team simply stops appearing in later results, matches it already played remain counted.
+
+Supporting actual withdrawal records would require a new input format and additional rules, so it is explicitly outside the supported data model.
+
+---
+
+## Final Result
+
+After the final changes, the project includes:
+
+- the original specification in `spec-v1.md`
+- the revised specification in `spec-v2.md`
+- the changes documented in `SPEC-DIFF.md`
+- a working command-line tool
+- nine organized test files
+- command-line tests
+- Hypothesis property-based tests
+- this decision log documenting the important agent-assisted decisions and revisions
+
+The final test run collected 94 tests, and all 94 passed.
