@@ -19,10 +19,11 @@ def test_head_to_head_breaks_equal_points_tie(make_match):
     results = [
         make_match("2067-01-01", "Team1", "Team2", 2, 0),
         make_match("2067-01-02", "Team2", "Other", 3, 0),
-        make_match("2067-01-03", "Team1", "Other", 0, 3),
+        make_match("2067-01-03", "Other", "Team1", 1, 0),
+        make_match("2067-01-04", "Other", "Extra", 1, 0),
     ]
 
-    table = standings(results, "2067-01-04")
+    table = standings(results, "2067-01-05")
 
     team1 = next(row for row in table if row["team"] == "Team1")
     team2 = next(row for row in table if row["team"] == "Team2")
