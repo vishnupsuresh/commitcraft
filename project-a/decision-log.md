@@ -141,17 +141,20 @@ We decided to give Claude (Cowork) the repo and the Project A handout and asked 
 - The spec did not settle three questions that were required in the PDF: team withdrawal, circular head-to-head, and whether head-to-head is re-applied to a subgroup.
 - Tests mostly asserted relative order, and the property test only ever added future matches between two brand-new teams.
 - Dead code: sorting one-element groups, `pts += 0` lines, and `are_tied` redefined inside the loop.
+- The test suite contained an unnecessary amount of files
 
 ### What we accepted
 - Added a CLI: CSV input with a fixed header, fixed-width table on stdout, `standings: error: ...` on stderr, exit codes 0/1/2/3.
 - Rewrote the ranking as one key tuple per team `(points, h2h, GD, GF, -forfeits)` so the tiebreaker order is visible in one line and the separate `are_tied` check is gone.
 - Chose: head-to-head group fixed once (no subgroup re-application); circular results fall to goal difference; withdrawal is a non-goal; tied teams print in name order.
 - Added CLI tests with exact output, tests for each new rule, and a property test that generates both past and future matches.
+- Combined different tests into the same files for readability (did NOT impact the actual tests!!!)
 
 ### What we rejected or changed
 - Completely rewriting / reworking systems - we believed this was too much tampering with our systems, since if AI can both read the code and write the tests, that's obviously not how tests work
 - We were careful on what edits on the standings.py code to accept, since changes that are really large sorta defeat the point of having spec'd out the behavior before-hand
 - Claude attempted to suggest a lot of extraneous bloat on the spec that we ultimately cut out in the interest of keeping the scale reasonable for the extent of this project
+- Anything that actually changed the functionality of a test from what it was meant to test
 
 ---
 
