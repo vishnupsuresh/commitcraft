@@ -4,7 +4,9 @@ Read it. It is short on purpose. Everything else in the course is built
 on top of these ten lines, and you should understand all of them.
 """
 import os
-
+from dotenv import load_dotenv
+# Inject variables from .env into os.environ
+load_dotenv() 
 from openai import OpenAI
 
 BASE_URL = "https://chatterbox.ee.cooper.edu/api/v1"
