@@ -199,3 +199,53 @@ Model claimed rolls: 8, actual: 8
 Model claimed total: 23, actual: 23
 Matched!
 
+
+
+
+
+Question 3:
+Explanation:
+The tokens increase because the model receives the entire conversation each time, which is growing larger with each further call. In our case, the token cost grows linearly with the roll # it is, so the assignment is wrong in saying it grows faster than linear. (Exactly 20 more tokens used in each further step - though the total number of tokens used for the entire response grows quadratically since it's the finite sum of a linearly increasing function)
+
+Output:
+Step 1 costed 88 tokens.
+roll_die returned 4
+Step 2 costed 108 tokens.
+roll_die returned 2
+Step 3 costed 128 tokens.
+roll_die returned 3
+Step 4 costed 148 tokens.
+roll_die returned 5
+Step 5 costed 168 tokens.
+roll_die returned 3
+Step 6 costed 188 tokens.
+roll_die returned 3
+Step 7 costed 208 tokens.
+roll_die returned 4
+Step 8 costed 228 tokens.
+roll_die returned 4
+Step 9 costed 248 tokens.
+roll_die returned 1
+Step 10 costed 268 tokens.
+roll_die returned 5
+Step 11 costed 288 tokens.
+roll_die returned 1
+Step 12 costed 308 tokens.
+roll_die returned 1
+Step 13 costed 328 tokens.
+roll_die returned 1
+Step 14 costed 348 tokens.
+roll_die returned 2
+Step 15 costed 368 tokens.
+roll_die returned 4
+Step 16 costed 388 tokens.
+roll_die returned 3
+Step 17 costed 408 tokens.
+roll_die returned 3
+Step 18 costed 428 tokens.
+roll_die returned 5
+Step 19 costed 448 tokens.
+roll_die returned 5
+Step 20 costed 468 tokens.
+roll_die returned 5
+MAX_STEPS (20) reached.
