@@ -249,3 +249,8 @@ roll_die returned 5
 Step 20 costed 468 tokens.
 roll_die returned 5
 MAX_STEPS (20) reached.
+
+
+
+Lastly, the final question in the document: "when did the model's numbers disagree with your log?"
+They never did.
