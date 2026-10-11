@@ -26,11 +26,11 @@ Arguments are nested under `args`. Tool arguments must have the correct names an
 
 ### 1. How does the model say it is finished?
 
-I chose a separate `{"answer": ...}` object. This makes the parser simple because it can first check whether the object has a `tool` field or an `answer` field. It also clearly separates an action from a final response. The tradeoff is that the format has two different object shapes.
+We chose a separate `{"answer": ...}` object. This makes the parser simple because it can first check whether the object has a `tool` field or an `answer` field. It also clearly separates an action from a final response. The tradeoff is that the format has two different object shapes.
 
 ### 2. Where do arguments go?
 
-I chose to put arguments inside a nested `args` object. This makes the format slightly longer than putting arguments directly beside `tool`, but it gives every tool a consistent structure, which is more important to the design of the program.
+We chose to put arguments inside a nested `args` object. This makes the format slightly longer than putting arguments directly beside `tool`, but it gives every tool a consistent structure, which is more important to the design of the program.
 
 ### 3. What does a tool failure look like?
 
@@ -53,8 +53,7 @@ Path validation will be performed inside the tool functions before they access t
 ```
 ERROR: path not allowed: <path>
 ```
-
-I chose to enforce this inside the tools rather than relying only on the parser because it is the most safe to have it not rely on an agent.
+We chose to enforce this inside the tools rather than relying only on the parser because it is the most safe to have it not rely on an agent.
 
 ## Matching Behavior
 
@@ -74,8 +73,7 @@ HELLO WORLD
 The function counts a line at most once, even if the word occurs multiple times on that line.
 
 ## Handling Malformed Model Replies
-
-I will use strict rejection for text surrounding JSON. I chose this because it gives the agent a cleaner contract and makes unexpected model behavior punished.
+We used strict rejection for text surrounding JSON. We chose this because it gives the agent a cleaner contract and makes unexpected model behavior punished.
 
 ## Parser Outcomes
 
@@ -126,9 +124,10 @@ The rejection rate will be measured over ten runs before and ten runs after chan
 
 The one change (variant B): "Do not write any words before or after the JSON object, and do not wrap it in code fences."
 
-| Variant | Runs | Total rejections | By case |
-|---|---|---|---|
-| A | 10 | TODO | TODO |
-| B | 10 | TODO | TODO |
+| Variant | Runs | Total rejections | By case | Correct reports |
+|---|---|---|---|---|
+| A | 10 | 2 | not_json: 2 (both empty None replies, run 3) | 10/10 |
+| B | 10 | 0 | none | 10/10 |
 
-TODO: did the rejection rate move?
+**Did the rate move?** From 2 to 0, but not because of the prompt change. Both variant A rejections were empty replies `None` from Chatterbox, not format mistakes, so Gemma made no real format errors in either variant. See FAILURES.md.
+

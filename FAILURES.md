@@ -46,3 +46,13 @@ Expected: A Hypothesis property-based test using @given and generated valid futu
 Got: The model returned a manually written pytest test with hard-coded past and future matches. It did not use Hypothesis or @given, so the course checker reported that no property-based test was found.
 
 Did: Replaced the manual test with a Hypothesis test using @given and generated future dates and goal values, and changed the assertion to compare the complete standings results.
+
+## Lab 6 - Vishnu Suresh
+
+Input: Ran the Lab 6 job (count TODO lines in notes.txt, write the number to report.txt) through agent.py against Gemma on Chatterbox, 10 runs per prompt variant.
+
+Expected: Each reply is text containing a tool call or an answer, possibly malformed in one of the five ways from the lab table.
+
+Got: Some replies were None instead of text (MODEL: None), sometimes twice in a row. The parser rejected them as not_json and the retry recovered, but every not_json inspected was one of these empty replies, not a real format mistake.
+
+Did: Confirmed all not_json rejections were None replies, and recorded in format.md that the 2-to-0 drop between prompt variants came from empty replies, not the prompt change.
