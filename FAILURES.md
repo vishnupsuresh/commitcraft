@@ -55,4 +55,4 @@ Expected: Each reply is text containing a tool call or an answer, possibly malfo
 
 Got: Some replies were None instead of text (MODEL: None), sometimes twice in a row. The parser rejected them as not_json and the retry recovered, but every not_json inspected was one of these empty replies, not a real format mistake.
 
-Did: Confirmed all not_json rejections were None replies, and recorded in format.md that the 2-to-0 drop between prompt variants came from empty replies, not the prompt change.
+Did: Did: Confirmed all not_json rejections were None replies, then changed agent.py to treat an empty reply as its own "empty" case: it is retried without being added to the history or counted as a format error.

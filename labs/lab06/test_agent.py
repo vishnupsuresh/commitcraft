@@ -59,3 +59,31 @@ def test_model_error_is_recorded_not_raised():
     s = agent.run("t", chat, verbose=False)
     assert s["outcome"] == "model_error"
     assert "ConnectionError" in s["answer"]
+
+
+def test_empty_reply_is_retried_not_a_format_error(temp_workspace):
+    # Found in Problem 3: chat() sometimes returns None. It must not count as a
+    # format rejection or enter the history; the same call is simply retried.
+    seen = []
+    replies = iter([
+        None,
+        '{"tool": "count_matching_lines", "args": {"path": "notes.txt", "word": "TODO"}}',
+        "",
+        '{"tool": "write_file", "args": {"path": "report.txt", "text": "2"}}',
+        '{"answer": "done"}',
+    ])
+    def chat(messages):
+        seen.append(list(messages))
+        return next(replies)
+    s = agent.run("t", chat, verbose=False)
+    assert s["outcome"] == "answered"
+    assert s["empty_replies"] == 2
+    assert s["rejections"] == {}
+    assert all(m["content"] is not None for m in seen[-1])
+
+
+def test_gives_up_after_repeated_empty_replies():
+    chat = scripted(*[None] * (agent.MAX_RETRIES + 1))
+    s = agent.run("t", chat, verbose=False)
+    assert s["outcome"] == "gave_up_empty"
+    assert s["rejections"] == {}

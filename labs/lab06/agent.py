@@ -126,7 +126,8 @@ def run(task, chat, variant="A", verbose=True):
         {"role": "user", "content": task},
     ]
     stats = {"outcome": None, "steps": 0, "model_calls": 0,
-             "rejections": Counter(), "tool_errors": 0, "answer": None}
+             "rejections": Counter(), "tool_errors": 0, "empty_replies": 0,
+             "answer": None}
     failed_calls = set()  # (tool, args-json) pairs that returned ERROR
 
     def say(*a):
@@ -146,6 +147,27 @@ def run(task, chat, variant="A", verbose=True):
                 stats["answer"] = f"{type(e).__name__}: {e}"
                 return stats
             stats["model_calls"] += 1
+
+            # ---- Empty reply (found in Problem 3, see FAILURES.md) ----
+            # Chatterbox sometimes returns None instead of text. That is the API
+            # failing, not Gemma misusing the format, so:
+            #   - it is NOT counted as a format rejection (keeps Problem 3 honest),
+            #   - it is NOT added to the history (no "None" assistant turn, and
+            #     no FORMAT ERROR scolding the model for something it did not do),
+            #   - the same messages are simply sent again.
+            # Choice: it shares the per-step retry budget, so a dead API still
+            # ends the run instead of looping forever.
+            # Weakness: an immediate resend may hit the same outage. Fix if it
+            # recurs: sleep briefly (e.g. time.sleep(1)) before retrying.
+            if reply is None or not str(reply).strip():
+                stats["empty_replies"] += 1
+                say("MODEL: (empty reply, resending)")
+                if retries >= MAX_RETRIES:
+                    stats["outcome"] = "gave_up_empty"
+                    return stats
+                retries += 1
+                continue
+
             messages.append({"role": "assistant", "content": reply})
             say(f"MODEL: {reply}")
             result = parse(reply)
@@ -224,7 +246,8 @@ def main():
             s["correct"] = s["report"] == "5"
             total.update(s["rejections"])
             print(f"outcome={s['outcome']} report={s['report']!r} "
-                  f"rejections={dict(s['rejections'])} tool_errors={s['tool_errors']}")
+                  f"rejections={dict(s['rejections'])} tool_errors={s['tool_errors']} "
+                  f"empty_replies={s['empty_replies']}")
             with log.open("a") as f:
                 f.write(json.dumps({**s, "rejections": dict(s["rejections"]),
                                     "variant": a.variant, "fake": a.fake,
