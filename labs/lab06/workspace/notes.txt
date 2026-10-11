@@ -1,0 +1,20 @@
+Project notes for the agent loop
+Week 6: move from CALL roll_die to JSON tool calls
+TODO: write format.md before touching the parser
+The parser returns a call, an answer, or a rejection
+Rejections go back to the model as plain text
+# TODO: add a retry limit per step
+MAX_STEPS still applies to the whole run
+Tools return errors as strings instead of raising
+todo: this lowercase line should not count
+Path checks live in tools.py
+TODOS for next week: compare format with MCP
+Remember that json.loads raises on bad input
+Valid JSON is not the same as a valid tool call
+The model only ever sees text
+- [ ] TODO measure rejection rate over ten runs
+Ints must be converted to text before the model sees them
+Case 1 is prose wrapped around the JSON
+Case 5 is valid JSON that is not a tool call
+ToDo: mixed case should not count either
+Last line: TODO pick a Project B brief
