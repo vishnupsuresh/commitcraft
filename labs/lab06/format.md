@@ -111,8 +111,6 @@ For this lab, an invalid-response retry will NOT count as a tool/task step.
 
 `MAX_STEPS` limits the number of normal agent iterations, while the retry limit separately limits repeated parser failures at one step.
 
-TODO: state MAX_STEPS (8) and the bound: 8 steps x 4 attempts = 32 model calls at most.
-
 ## Tool Errors (Problem 2)
 
 -- Tool error means the model used the format correctly then got bad news so didnt retry automatically. Goes back as tool result error, then the repeating calls that failed adds errors. After 3 tool errors, the run stops.
