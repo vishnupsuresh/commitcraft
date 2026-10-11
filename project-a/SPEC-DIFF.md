@@ -1,6 +1,11 @@
 # SPEC-DIFF: spec-v1.md to spec-v2.md
 
-Each change says what changed, what exposed the problem, and why we chose the new rule. Changes 1 to 4 came from building and testing. Changes 5 to 12 came from a pre-submission review of the repo against the rubric (decision-log Decision 7).
+Each change documents the following:
+1. what changed?
+2. what alerted us to the problem? and
+3. why did we choose the new rule?
+
+Changes 1-4 come from building and testing, Changes 5-12 come from a pre-submission review of the repo against the rubric (please see- decision-log Decision 7).
 
 ---
 

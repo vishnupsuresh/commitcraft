@@ -1,166 +1,309 @@
 # Decision Log
 
-This log summarizes the main decisions made while building and testing the intramural standings tool with the coding agent.
+This file records the main things we asked the coding assistant to help with, what it gave us, and what we changed after reviewing the result.
 
-## Decision 1: Property-based testing
+## 1. Property-Based Test
 
 ### What we asked
-We asked the model to create the required property-based test for the rule that adding future-only matches must not change standings as of an earlier date.
+We asked the coding assistant to create a property-based test for the rule that adding matches after the `--as-of` date should not change the standings for the earlier date.
 
-The intended property was:
+The property we wanted was:
 
 standings(R, d) == standings(R + F, d)
 
-where F contains only matches occurring after d.
+where `F` contains matches that occur after date `d`.
 
-### What came back
-The model initially returned a normal pytest test using hard-coded past and future matches.
+### What it gave us
+The first version was a normal pytest test with hard-coded match values.
 
-Although the test checked one example, it was not actually a property-based test because it did not use Hypothesis or @given.
+It checked one example, but it was not actually a property-based test because it did not use Hypothesis or `@given`.
 
 ### What we changed
-We replaced the test with a real Hypothesis test using @given and generated future dates and scores.
+We changed the test to use Hypothesis and `@given` so that different future dates and scores are generated automatically.
 
-This allowed the test to check many different future-match combinations automatically.
+We later strengthened it further so that the generated future matches can involve both existing teams and completely new teams.
+
+This made the test check the property over many generated inputs instead of checking only one fixed example.
 
 ---
 
-## Decision 2: Comparing the entire standings result
+## 2. Future Matches Adding New Teams
 
 ### What we asked
-We reviewed whether the future-results test correctly proved that future matches had no effect on earlier standings.
+We asked the coding assistant to check whether future matches could affect standings from an earlier date.
 
-### What came back
-The original comparison only checked teams that already existed in the expected standings.
+### What we found
+The first version of the test mainly checked that the statistics for teams already in the standings stayed the same.
 
-That meant a broken implementation could potentially keep the existing teams unchanged while incorrectly adding new teams from future matches.
+That was not enough because a future match could introduce a completely new team while leaving the original teams unchanged.
 
 ### What we changed
-We changed the property test to compare the complete standings results rather than only checking existing teams.
+We changed the property test so that it compares the entire standings result.
 
-This means future matches must not change statistics, positions, team membership, or any other returned field.
+Now future matches cannot change:
+
+- team statistics
+- positions
+- the teams appearing in the table
+- row order
+- any other returned field
 
 ---
 
-## Decision 3: Conflict in the original specification
+## 3. Conflict in the Original Specification
 
-### What we discovered
-While testing future matches, we found a conflict in spec-v1.md.
+### What we asked
+While testing future matches, we asked the coding assistant to help us understand what should happen when all matches for a team occur after the `--as-of` date.
 
-One rule said that matches after the --as-of date must not affect earlier standings.
+### What we found
+`spec-v1.md` had two rules that conflicted.
 
-Another rule said that when filtering removed every match, all teams should still be returned with zero statistics.
+One rule said future matches must not affect earlier standings.
 
-These rules conflict when the only appearance of a team is in a future match.
+Another rule said that if filtering removed every match, the teams should still appear with zero statistics.
 
-### What we decided
-In spec-v2.md, we clarified that teams appearing only in future matches should not appear in earlier standings.
+If a new team only appears in a future match, both rules cannot be followed at the same time.
 
-We chose this because it preserves the required property:
+### What we changed
+In `spec-v2.md`, we decided that teams that only appear in future matches should not appear in earlier standings.
+
+This keeps the required property true:
 
 standings(R, d) == standings(R + F, d)
 
-for future-only matches F.
-
 ---
 
-## Decision 4: Simplifying the test suite
+## 4. Test Organization
 
-### What we reviewed
-The initial test suite had many small files, often with one closely related behavior per file.
+### What we asked
+We asked the coding assistant to simplify the test suite because there were many separate test files with closely related behaviors.
+
+### What it gave us
+The tests were reorganized into broader categories instead of keeping almost every case in its own file.
 
 ### What we changed
-We reorganized the tests into eight broader files:
+We grouped the tests by topic.
 
-- test_team_names.py
+The current test files are:
+
+- test_cli.py
 - test_dates.py
-- test_invalid_inputs.py
-- test_scoring_and_forfeits.py
-- test_tiebreakers.py
-- test_ties_and_format.py
 - test_empty_results.py
 - test_future_results_property.py
+- test_invalid_inputs.py
+- test_scoring_and_forfeits.py
+- test_team_names.py
+- test_tiebreakers.py
+- test_ties_and_format.py
 
-### Why
-The new structure keeps the required edge-case coverage while making the test suite easier to understand, maintain, and review.
-
-The behaviors were grouped by topic rather than placing every individual case in its own file.
+This made the tests easier to read while keeping the edge-case coverage.
 
 ---
 
-## Decision 5: Invalid input behavior
+## 5. Head-to-Head Tiebreaker Test
 
-### What we learned
-Writing acceptance tests forced us to make several vague invalid-input rules more precise.
+### What we asked
+After running the test suite, one head-to-head tiebreaker test failed, so we asked the coding assistant to explain why.
+
+### What we found
+The test accidentally created a three-team tie instead of only tying the two teams the test was supposed to compare.
+
+Because all three teams had the same number of points, the program correctly continued to later tiebreakers.
 
 ### What we changed
-spec-v2.md explicitly lists cases such as:
+We changed the match results in the test so that only Team1 and Team2 were tied on points.
+
+Team1 had beaten Team2 directly, so the head-to-head rule correctly ranked Team1 above Team2.
+
+This showed that the problem was the test setup, not the standings logic.
+
+---
+
+## 6. Invalid Input Rules
+
+### What we asked
+We asked the coding assistant to help create tests for malformed and invalid match data.
+
+### What we found
+Some invalid-input behavior in the original specification was too general to test precisely.
+
+We also found several Python-specific cases that could cause the implementation to accept data that the specification did not intend.
+
+### What we changed
+`spec-v2.md` now explicitly defines cases including:
 
 - malformed dates
+- dates that are not exactly `YYYY-MM-DD`
 - non-string team names
 - empty or whitespace-only team names
 - teams playing themselves
 - negative goals
 - non-integer goals
+- boolean goal values
 - missing scores
 - invalid forfeit values
+- a forfeit record that also contains a score
 - malformed match records
 
-### Why
-A specification needs exact behavior that can be tested.
-
-Saying that input is simply "invalid" was not precise enough for every case.
+This made the expected behavior precise enough to test.
 
 ---
 
-## Decision 6: Tie handling
+## 7. Tie Handling
 
-### What we reviewed
-The standings rules eventually reach an official coin toss if all statistical tiebreakers remain tied.
+### What we asked
+We asked the coding assistant how the program should behave if every statistical tiebreaker is still equal.
 
 ### What we decided
-The program does not simulate or invent a coin toss.
+The program does not perform or simulate the final coin toss.
 
-Teams that remain tied after all statistical tiebreakers share the same position.
+If teams are still tied after all statistical tiebreakers, they share the same position.
 
 The next distinct team's position skips the correct number of ranks.
 
+Teams that share a position are displayed in a deterministic name order so the printed output is still stable.
+
 ### Why
-The specification says the official Intramural Coordinator performs the coin toss, so the program should not invent that result.
+The official coin toss is outside the program, and simulating one would make the tool nondeterministic.
 
 ---
 
-## Decision 7: Pre-submission review found no CLI
+## 8. Command-Line Interface
 
-### What we asked
-We gave Claude (Cowork) the repo and the Project A handout and asked it to check the project against the rubric, then to fix what it found.
+### What we reviewed
+During a pre-submission review, we compared the repository against the assignment requirement that the submission be a working command-line tool.
 
-### What came back
-- `standings.py` was only a Python function. There was no `main()`, no file parsing and no exit codes, even though spec-v1's synopsis is a shell command. spec-v1 also never defined the file format, stdout, stderr or exit codes.
-- Bugs found by probing: `True` accepted as 1 goal (`bool` is a subclass of `int`); `20670101` and `2067-W01-1` accepted as dates (Python 3.11+ `fromisoformat` is lenient); a forfeit with a score silently ignored the score.
-- The spec did not settle three A1 questions: team withdrawal, circular head-to-head, and whether head-to-head is re-applied to a subgroup.
-- Tests mostly asserted relative order, and the property test only ever added future matches between two brand-new teams.
-- Dead code: sorting one-element groups, `pts += 0` lines, and `are_tied` redefined inside the loop.
+### What we found
+The earlier implementation mainly exposed the Python function:
 
-### What we accepted
-- Added a CLI: CSV input with a fixed header, fixed-width table on stdout, `standings: error: ...` on stderr, exit codes 0/1/2/3.
-- Rewrote the ranking as one key tuple per team `(points, h2h, GD, GF, -forfeits)` so the tiebreaker order is visible in one line and the separate `are_tied` check is gone.
-- Chose: head-to-head group fixed once (no subgroup re-application); circular results fall to goal difference; withdrawal is a non-goal; tied teams print in name order.
-- Added CLI tests with exact output, tests for each new rule, and a property test that generates both past and future matches.
+standings(results, as_of)
 
-### What we rejected or changed
-TODO(team): record anything from this review you disagreed with or edited, and why.
+but did not fully implement the command shown in the specification:
+
+standings RESULTS_FILE --as-of YYYY-MM-DD
+
+It also did not fully define the results-file format, stdout, stderr, or exit codes.
+
+### What we changed
+We added a real command-line interface.
+
+The tool can now be run as:
+
+./standings RESULTS_FILE --as-of YYYY-MM-DD
+
+or:
+
+python3 standings.py RESULTS_FILE --as-of YYYY-MM-DD
+
+We added:
+
+- CSV file parsing
+- command-line argument parsing
+- exact stdout table formatting
+- stderr error messages
+- exit codes
+- unreadable-file handling
+- malformed-file handling
+- command-line tests in `test_cli.py`
 
 ---
 
-## Final result
+## 9. Exact Date Format
 
-The implementation is now supported by:
+### What we found
+The code originally relied on Python's `date.fromisoformat()`.
 
-- the original specification in spec-v1.md
-- the revised specification in spec-v2.md
-- the changes documented in SPEC-DIFF.md
-- a command-line interface with exact output and exit codes (test_cli.py)
-- topic-grouped acceptance tests, one or more per spec-v2 edge case
-- two Hypothesis property-based tests
-- this decision log documenting the important changes made during development
+Newer Python versions accept some ISO date forms other than the exact format intended by our specification, such as compact or week-date forms.
+
+### What we changed
+We added an exact-format check before converting the date.
+
+Dates must now match:
+
+YYYY-MM-DD
+
+and must also be real calendar dates.
+
+This prevents inputs such as `20670101`, `2067-W01-1`, or `2067-6-1` from being accepted.
+
+---
+
+## 10. Boolean Goal Values
+
+### What we found
+Python treats booleans as a subclass of integers.
+
+That means:
+
+isinstance(True, int)
+
+returns True.
+
+An implementation using only `isinstance(value, int)` could therefore accidentally treat `True` as one goal.
+
+### What we changed
+The validation now requires goal values to have the exact integer type rather than accepting booleans as integers.
+
+---
+
+## 11. Forfeit Records With Scores
+
+### What we found
+The earlier code could receive a match that contained both a forfeit and a numerical score.
+
+The specification did not say whether the score or the forfeit should take priority.
+
+### What we decided
+A forfeit record must leave both goal fields empty.
+
+If a match contains both a forfeit and a score, the input is rejected instead of making the program guess which information is correct.
+
+---
+
+## 12. Head-to-Head Subgroups
+
+### What we reviewed
+The original specification said that head-to-head points should be calculated among teams in the tied group, but it did not say whether the group should be recalculated if head-to-head separates only some teams.
+
+### What we decided
+The head-to-head group is formed once from all teams tied on total points.
+
+Head-to-head is calculated once for that group.
+
+If some teams remain tied after that calculation, the program moves to goal difference rather than recalculating head-to-head using a smaller subgroup.
+
+This behavior is now stated explicitly in `spec-v2.md` and tested.
+
+---
+
+## 13. Withdrawn Teams
+
+### What we reviewed
+The assignment asks what should happen if a team withdraws during the season.
+
+### What we found
+The results-file format has no field or record type that marks a team as withdrawn.
+
+### What we decided
+Withdrawal is not represented as a special event by the tool.
+
+If a team simply stops appearing in later results, matches it already played remain counted.
+
+Supporting actual withdrawal records would require a new input format and additional rules, so it is explicitly outside the supported data model.
+
+---
+
+## Final Result
+
+After the final changes, the project includes:
+
+- the original specification in `spec-v1.md`
+- the revised specification in `spec-v2.md`
+- the changes documented in `SPEC-DIFF.md`
+- a working command-line tool
+- nine organized test files
+- command-line tests
+- Hypothesis property-based tests
+- this decision log documenting the important agent-assisted decisions and revisions
+
+The final test run collected 94 tests, and all 94 passed.
