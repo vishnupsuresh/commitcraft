@@ -1,8 +1,6 @@
-Second client: official MCP Inspector, CLI mode (npx @modelcontextprotocol/inspector --cli).
-Antigravity CLI could not be used here: it needs an interactive Google sign-in. As the lab says,
-this is the weaker demonstration: no agent decided to call the tool. A human typed every call.
-The server is the same unmodified project-b/mcp_server.py the Gemma agent used.
-Run on 2026-10-20 14:26, Windows 11, Node v20.19.5, Python 3.13.9.
+mcp inspector (cli mode) hitting our server, same mcp_server.py as everything else
+did this first bc agy wasnt set up yet. no model here, just typing the calls in by hand
+10/20
 
 $ npx @modelcontextprotocol/inspector --cli python project-b/mcp_server.py --method tools/list
 {
