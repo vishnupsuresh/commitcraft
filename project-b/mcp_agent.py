@@ -28,11 +28,11 @@ from fastmcp import Client
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
-sys.path.insert(0, str(ROOT / "labs" / "lab06"))  # parser.py
-sys.path.insert(0, str(ROOT))                     # llm.py
+sys.path.insert(0, str(ROOT / "labs" / "lab06")) # parser.py
+sys.path.insert(0, str(ROOT)) # llm.py
 
-import parser as lab6_parser  # noqa: E402
-from parser import Answer, Rejection, parse  # noqa: E402
+import parser as lab6_parser # noqa: E402
+from parser import Answer, Rejection, parse # noqa: E402
 
 MAX_STEPS = 8
 MAX_RETRIES = 3
@@ -40,10 +40,6 @@ MAX_TOOL_ERRORS = 3
 
 DEFAULT_TASK = "How many lines of notes.txt contain the word TODO?"
 
-# JSON schema type -> Python type, for parser.py's isinstance checks.
-# Weakness: only covers flat schemas of scalars. A tool taking an object or a
-# list would need a real JSON-schema validator here (or we could skip the local
-# check and let the server's own validation reject it).
 JSON_TYPES = {"string": str, "integer": int, "number": (int, float),
               "boolean": bool, "array": list, "object": dict}
 

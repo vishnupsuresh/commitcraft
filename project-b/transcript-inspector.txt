@@ -1,6 +1,5 @@
 mcp inspector (cli mode) hitting our server, same mcp_server.py as everything else
-did this first bc agy wasnt set up yet. no model here, just typing the calls in by hand
-10/20
+did this first because agy wasn't set up yet. no model here, just typing the calls in by hand
 
 $ npx @modelcontextprotocol/inspector --cli python project-b/mcp_server.py --method tools/list
 {
