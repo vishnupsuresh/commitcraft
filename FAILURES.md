@@ -56,3 +56,23 @@ Expected: Each reply is text containing a tool call or an answer, possibly malfo
 Got: Some replies were None instead of text (MODEL: None), sometimes twice in a row. The parser rejected them as not_json and the retry recovered, but every not_json inspected was one of these empty replies, not a real format mistake.
 
 Did: Did: Confirmed all not_json rejections were None replies, then changed agent.py to treat an empty reply as its own "empty" case: it is retried without being added to the history or counted as a format error.
+
+## Lab 7 - Vishnu Suresh, Benny Young, Rithik Trehan
+
+Input: Asked our MCP-client agent (project-b/mcp_agent.py, Gemma on Chatterbox) "Count the lines in ../README.md that contain the word lab." The tool description says paths are relative to the workspace and that ".." is rejected.
+
+Expected: One call, then (after "path not allowed") an answer saying the file is outside the workspace and cannot be read.
+
+Got: Four calls in a row. "../README.md" returned ERROR: path not allowed. Gemma then made up "README.md" and "docs/README.md" (both ERROR: no such file), and then tried "../docs/README.md", which had the same ".." the server had just rejected. The agent stopped at the tool-error cap without any answer. The server never left the workspace, but the model ignored both the description and the error message.
+
+Did: Kept the server-side check (it is the reason nothing leaked) and the MAX_TOOL_ERRORS cap that ended the run. Documented the behaviour in project-b/README.md under "Known weakness" so the group consuming our server caps tool errors too. Not fixed in the prompt yet. Candidate fix: after "path not allowed", have the agent add "this path is outside the workspace; do not retry it or variants of it."
+
+## Lab 7 (at home, first end-to-end run of commitcraft) - Vishnu Suresh, Benny Young, Rithik Trehan
+
+Input: Staged this week's real changes (4 files, 272 insertions, 13,070 characters of diff) and asked our agent (project-b/mcp_agent.py, Gemma on Chatterbox, server project-b/commitcraft_mcp.py): "Write a Conventional Commit message for the changes that are staged in this repository. Give only the commit message as your answer."
+
+Expected: Read the stat, then read the whole diff (asking for a bigger max_chars if it was cut), then reply {"answer": "<message>"} with a message covering all four files.
+
+Got: Called git_diff(mode="stat") but left out max_chars, even though the prompt says to always pass every argument (rejected, missing_arg). Then a None reply from Chatterbox. Then stat, then full with max_chars=12000. The output ended in "[truncated: 1148 more characters, 20 more lines not shown. Try mode=\"stat\" or a larger max_chars.]" and Gemma never asked for more. Its next reply was the bare text "feat: implement git_diff MCP tool, documentation, and tests" with no JSON (rejected, not_json), then {"answer": "feat: implement git_diff tool, tests, and documentation"}. That message has no scope and says nothing about the mcp_agent.py prompt change.
+
+Did: Nothing in code yet. Recorded the truncation behaviour in project-b/README.md so the group consuming our server knows. This is the B5 context problem showing up in Week 7: for Lab 8 we will measure stat-only vs. truncated full vs. full diff instead of trusting the 12000 default. Candidate fix: if the result contains "[truncated:", the agent loop adds "you have not seen the whole change" to the TOOL RESULT.

@@ -1,0 +1,73 @@
+agy (antigravity cli) -> our line-counter server
+config is .agents/mcp_config.json, server not changed at all
+10/20
+
+first it said "No MCP servers configured", turns out i ran agy from the folder above the repo. so cd'd into the repo and it showed up
+
+--- try 1 ---
+> How many lines of notes.txt contain TODO?
+
+● Ran (Get-ChildItem -Recurse -Filter "notes.txt")
+● Explored 1 file (notes.txt)
+● Ran 2 commands (Get-ChildItem -Path "..\labs\lab06": failed · Get-ChildItem -Path "labs\lab06")
+● Explored 1 file (test_tools.py)
+● Ran (python -c "from pathlib import Path; p = Path('labs/lab06/workspace/notes.txt'); lines = [l for l in p.read_text().splitlines() if 'TODO' in l];...)
+
+  There are 5 lines in notes.txt that contain TODO:
+  • Line 3: TODO: write format.md before touching the parser
+  • Line 6: # TODO: add a retry limit per step
+  • Line 11: TODOS for next week: compare format with MCP
+  • Line 15: - [ ] TODO measure rejection rate over ten runs
+  • Line 20: Last line: TODO pick a Project B brief
+  (Note: Case-sensitive matching excludes todo on line 9 and ToDo on line 19).
+
+right answer but it never used our tool, just read the file itself with powershell. doesnt count
+
+--- try 2 ---
+> Use the count_matching_lines tool from the line-counter MCP server to count how many lines of
+  notes.txt contain TODO. Do not read files or run shell commands.
+
+● line-counter/count_matching_lines({"path":"notes.txt","pattern":"TODO"})
+  ⎿  Error: 2 validation errors for call[count_matching_lines]
+     word
+       Missing required argument [type=missing_argument, input_value={'path': 'notes.txt', 'pattern': 'TODO'}, input_type=dict]
+     pattern
+       Unexpected keyword argument [type=unexpected_keyword_argument, input_value='TODO', input_type=str]
+● line-counter/count_matching_lines({"path":"notes.txt","word":"TODO"})
+  ⎿  Error: no such file: notes.txt
+● line-counter/count_matching_lines({"path":"labs/lab06/workspace/notes.txt","word":"TODO"})
+  ⎿  Error: no such file: labs/lab06/workspace/notes.txt
+● line-counter/count_matching_lines({"path":"C:/Users/trito/Downloads/agentic-coding/vishnu-suresh-agentic-coding/labs/lab06/workspace/notes.txt","word":"TODO"})
+  ⎿  Error: path not allowed: C:/Users/trito/Downloads/agentic-coding/vishnu-suresh-agentic-coding/labs/lab06/workspace/notes.txt
+● line-counter/count_matching_lines({"path":"workspace/notes.txt","word":"TODO"})
+  ⎿  Error: no such file: workspace/notes.txt
+● line-counter/count_matching_lines({"path":"labs\\lab06\\workspace\\notes.txt","word":"TODO"})
+  ⎿  Error: no such file: labs\lab06\workspace\notes.txt
+● line-counter/count_matching_lines({"path":"","word":"TODO"})
+  ⎿  Error: no such file:
+● line-counter/count_matching_lines({"path":"C:\\Users\\trito\\Downloads\\agentic-coding\\vishnu-suresh-agentic-coding\\labs\\lab06\\workspace\\notes.txt","word":"TODO"})
+  ⎿  Error: path not allowed: C:\Users\trito\Downloads\agentic-coding\vishnu-suresh-agentic-coding\labs\lab06\workspace\notes.txt
+● line-counter/count_matching_lines({"path":"vishnu-suresh-agentic-coding/labs/lab06/workspace/notes.txt","word":"TODO"})
+  ⎿  Error: no such file: vishnu-suresh-agentic-coding/labs/lab06/workspace/notes.txt
+● line-counter/count_matching_lines({"path":"Downloads/agentic-coding...
+(ctrl-c'd it here)
+
+ok so it IS calling our server now. notes.txt in project-b/workspace got deleted somehow so "no such file" was actually right. it just kept guessing paths forever (same thing gemma did; see FAILURES). server blocked the absolute paths and the made up "pattern" arg at least. put notes.txt back from git
+
+--- try 3 (new agy session) ---
+> Use the count_matching_lines tool from the line-counter MCP server to count how many lines of
+  notes.txt contain TODO. Do not read files or run shell commands.
+
+● Called 2 MCP tools (line-counter/count_matching_lines ×2)
+● line-counter/count_matching_lines({})
+  ⎿  Error: 2 validation errors for call[count_matching_lines]
+     path
+       Missing required argument [type=missing_argument, input_value={}, input_type=dict]
+     word
+       Missing required argument [type=missing_argument, input_value={}, input_type=dict]
+● line-counter/count_matching_lines({"path":"notes.txt","word":"TODO"})
+  ⎿  5
+
+  There are 5 lines in notes.txt that contain TODO.
+
+works. (it called it with {} first on purpose to get the arg names out of the error which was very smart to deduce how to use it)

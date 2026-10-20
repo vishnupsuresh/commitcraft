@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "line-counter": {
+      "command": "python",
+      "args": ["project-b/mcp_server.py"]
+    },
+    "commitcraft": {
+      "command": "python",
+      "args": ["project-b/commitcraft_mcp.py"]
+    }
+  }
+}
