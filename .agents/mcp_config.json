@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "line-counter": {
+      "command": "python",
+      "args": ["project-b/mcp_server.py"]
+    }
+  }
+}
