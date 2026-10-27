@@ -53,6 +53,8 @@ Your tools are:
 """
 
 PROMPT_TAIL = """
+Always pass every argument a tool lists. If you have no reason to change one,
+pass its default value.
 After each tool call you will receive a message starting with TOOL RESULT.
 If a tool result starts with ERROR, the tool ran but failed; decide what to do next.
 If you receive a message starting with FORMAT ERROR, your last reply was not
@@ -70,10 +72,18 @@ def specs_from_mcp(tools):
 
 def prompt_from_mcp(tools):
     """Render each tool's signature and description, as the server wrote them."""
+    # parser.py treats every listed argument as required (Lab 6 strictness), so
+    # optional MCP arguments are shown with their default and the prompt tells
+    # the model to always pass them. Enums are shown so it knows the legal values.
+    def arg(name, p):
+        kind = " | ".join(json.dumps(v) for v in p["enum"]) if "enum" in p else p.get("type", "any")
+        default = f" = {json.dumps(p['default'])}" if "default" in p else ""
+        return f"{name}: {kind}{default}"
+
     lines = []
     for t in tools:
         props = t.input_schema.get("properties", {})
-        sig = ", ".join(f"{a}: {p.get('type', 'any')}" for a, p in props.items())
+        sig = ", ".join(arg(a, p) for a, p in props.items())
         desc = (t.description or "").strip().replace("\n", "\n      ")
         lines.append(f"  {t.name}({sig})\n      {desc}")
     return PROMPT_HEAD + "\n".join(lines) + "\n" + PROMPT_TAIL

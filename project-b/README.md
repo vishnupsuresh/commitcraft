@@ -1,150 +1,146 @@
-# line-counter: an MCP server
+# commitcraft: an MCP server
 
-Group: Vishnu Suresh, Benny Young, Rithik Trehan
+Group: Vishnu Suresh, Benny Young, Rithik Trehan. Project B brief: **B5, commitcraft**.
 
-One tool, `count_matching_lines`, served over MCP on **stdio**. It is the Lab 6
-tool that our own agent used to answer "how many lines of notes.txt contain
-TODO?", now wrapped so any MCP client can call it.
+This server gives an agent the staged changes in a git repository, so it can
+write a Conventional Commit message for them. It serves **one tool,
+`git_diff`**, over **stdio**. The full planned tool set, including the two
+tools not served yet, is in [tools.md](tools.md). Their schemas there are
+stable, so you can code against them now.
 
-You do not need anything else from our repo. Copy this folder (or point at it in
-place) and you have everything.
+> Changed in Week 7: in class this server was `line-counter`
+> (`count_matching_lines`). That one is still in `mcp_server.py`, but it is not
+> part of our project and we will not maintain it. Point at
+> `commitcraft_mcp.py`.
 
 ## Requirements
 
-- Python 3.10+ (we tested on 3.13)
-- `pip install "fastmcp>=2.0"`. This is the **standalone** `fastmcp` package, not
-  `mcp.server.fastmcp`. We tested on fastmcp 4.1.2.
+- Python 3.10+ (tested on 3.13)
+- `git` on the PATH
+- `pip install "fastmcp>=2.0"`. This is the **standalone** `fastmcp` package,
+  not `mcp.server.fastmcp` (tested on 4.1.2).
 
 ## Running it
 
-You do not run it yourself: your client starts it as a subprocess and talks to
-it over stdin/stdout. No port, no hosting. To check it starts:
-
-```bash
-python project-b/mcp_server.py
-```
-
-It prints a FastMCP banner to **stderr** and then waits silently on stdin. That
-is correct. Press Ctrl-C to stop it.
-
-### Client config
-
-Antigravity CLI (`.agents/mcp_config.json` in the directory you start `agy` from),
-and most other clients, use the same shape:
+Your client starts it as a subprocess. No port, no hosting.
 
 ```json
 {
   "mcpServers": {
-    "line-counter": {
+    "commitcraft": {
       "command": "python",
-      "args": ["project-b/mcp_server.py"]
+      "args": ["project-b/commitcraft_mcp.py"],
+      "env": { "COMMITCRAFT_REPO": "/absolute/path/to/the/repo/you/want/diffed" }
     }
   }
 }
 ```
 
-`args` is resolved relative to the directory the client starts in. If your
-client starts somewhere else, use an absolute path to `mcp_server.py`.
+**Which repository it reads:** `COMMITCRAFT_REPO` if set, otherwise the
+directory the client starts the server in. The tool has **no argument** for the
+repo, on purpose. A model, or text hidden inside a diff, cannot point it
+somewhere else. If you leave out `env`, make sure your client starts in the
+repo you want.
 
-From Python with fastmcp:
-
-```python
-from pathlib import Path
-from fastmcp import Client
-
-async with Client(Path("project-b/mcp_server.py")) as c:
-    r = await c.call_tool("count_matching_lines", {"path": "notes.txt", "word": "TODO"})
-    print(r.data)   # 5
-```
-
-From the MCP Inspector, no model needed:
+Quick check with no model:
 
 ```bash
-npx @modelcontextprotocol/inspector --cli python project-b/mcp_server.py --method tools/list
+npx @modelcontextprotocol/inspector --cli python project-b/commitcraft_mcp.py --method tools/list
 ```
+
+It prints a FastMCP banner on **stderr** when it starts. That is normal.
 
 ## The tool
 
-### `count_matching_lines(path, word) -> integer`
+### `git_diff(mode="full", max_chars=12000) -> string`
 
-Counts how many lines of a text file contain `word`.
+Returns `git diff --staged` for the repo. It shows only what has been
+`git add`-ed. Unstaged edits are invisible to it.
 
-| Argument | Type   | Required | Meaning |
-|----------|--------|----------|---------|
-| `path`   | string | yes | File path **relative to the server's workspace**, e.g. `"notes.txt"`. |
-| `word`   | string | yes | The exact text to look for on each line. |
+| Argument | Type | Required | Default | Meaning |
+|----------|------|----------|---------|---------|
+| `mode` | string, one of `"full"`, `"stat"`, `"names"` | no | `"full"` | see below |
+| `max_chars` | integer, 1 to 60000 | no | `12000` | output is cut to at most this many characters |
 
 No other arguments are accepted (`additionalProperties: false`).
 
-**Returns** an integer, the number of matching lines (0 if none). It arrives
-twice in the result, as the MCP spec allows: as text in `content[0].text`
-(`"5"`) and as `structuredContent: {"result": 5}`.
-
-### Matching rules (read these, they are the quiz-able part)
-
-- **Case-sensitive.** `"TODO"` does not match `todo` or `ToDo`.
-- **Substring, not whole word.** `"TODO"` matches a line containing `TODOS`.
-- **Counts lines, not occurrences.** A line with `TODO` twice counts once.
-- The file is read as UTF-8. A binary or non-UTF-8 file is an error.
-- There is no case-insensitive option. To count every capitalisation you must
-  call once per spelling, and a line with two spellings would then be counted
-  twice. We left this out on purpose to keep the Lab 6 behaviour identical.
-
-### The workspace
-
-Every `path` is resolved inside one directory, by default
-`project-b/workspace/` next to the server. It ships with `notes.txt` (20 lines).
-Ground truth for checking your client:
-
-| Call | Result |
-|------|--------|
-| `{"path": "notes.txt", "word": "TODO"}` | `5` |
-| `{"path": "notes.txt", "word": "todo"}` | `1` |
-| `{"path": "notes.txt", "word": "ToDo"}` | `1` |
-
-To serve a different folder, set an environment variable when the client starts
-the server (most configs accept an `"env": {...}` key):
+What each `mode` returns:
 
 ```
-LINECOUNT_WORKSPACE=/absolute/path/to/folder
+full   the whole patch, as `git diff --staged -M` prints it
+
+stat    project-b/tools.md  | 97 +++++++++++++++++
+        project-b/mcp_agent.py | 12 +++++++-
+        2 files changed, 108 insertions(+), 1 deletion(-)
+
+names   A	project-b/tools.md
+        M	project-b/mcp_agent.py
+        (status letter, a TAB, the path. A added, M modified, D deleted, R100 renamed)
 ```
 
-The server cannot list files. Your agent has to know the filename already.
+Renames are detected (`-M`), so a moved file shows as `R`, not a delete plus an add.
+
+**Truncation.** If the output is longer than `max_chars`, it is cut at the last
+whole line that fits, and one extra line is added at the end:
+
+```
+[truncated: 1148 more characters, 20 more lines not shown. Try mode="stat" or a larger max_chars.]
+```
+
+So the returned string can be slightly longer than `max_chars` (by that one
+line). If your agent sees `[truncated:` it has **not** seen the whole change.
+We found that Gemma does not notice this on its own (see below).
+
+The result arrives as text in `content[0].text`. FastMCP also puts it in
+`structuredContent: {"result": "..."}`.
 
 ### Errors
 
-Failures are **MCP tool errors**: the result has `"isError": true` and the reason
-in `content[0].text`. The server does not crash and the connection stays open,
-so your agent can read the message and try something else.
+All failures are MCP tool errors: `"isError": true`, reason in `content[0].text`.
+The server stays up.
 
-| Input | `isError` | `content[0].text` |
-|-------|-----------|-------------------|
-| absolute path, or any `..` component (`"../README.md"`) | true | `path not allowed: ../README.md` |
-| symlink that resolves outside the workspace | true | `path not allowed: <path>` |
-| file does not exist, or path is a directory | true | `no such file: missing.txt` |
-| file is not readable UTF-8 text | true | `could not read file: <path>` |
-| missing argument, wrong type (e.g. `word: 5`), extra argument | true | a pydantic validation message naming the argument |
+| Situation | Message |
+|-----------|---------|
+| nothing staged (including: edits exist but were never `git add`-ed) | `nothing is staged: run git add first` |
+| repo dir is not inside a git repo | `not a git repository: <resolved path>` |
+| `max_chars` < 1 or > 60000 | `max_chars must be between 1 and 60000, got <n>` |
+| `mode` not one of the three | pydantic validation error naming `mode` |
+| git missing / git hangs > 30 s | `git is not installed on the server machine` / `git took longer than 30 seconds` |
+| any other git failure | git's own stderr |
 
-Note for agent builders: in Lab 6 these came back as strings starting with
-`ERROR:`. Over MCP they do **not** start with `ERROR:`. Check `isError`. Our
-own agent prepends `ERROR: ` itself before showing the result to the model.
+Note that "nothing is staged" is an **error**, not an empty string. Your agent
+should tell the user to stage something, not write a message for an empty commit.
 
-## Known weakness
+## Things we learned that you will hit too
 
-Gemma, given `../README.md`, was told `path not allowed`. It then guessed paths
-that do not exist and tried `..` again until our agent's error cap stopped it
-(see `transcript-own-agent.txt` and the Lab 7 entry in `FAILURES.md`). The
-server is safe, but the description alone does not stop a model from guessing.
-Cap tool errors in your loop.
+- **Truncation is silent to the model.** In our first real run the staged diff
+  was 13,070 characters. At the default 12,000 the last file was cut, Gemma
+  never asked for more, and its message left part of the change out
+  (`transcript-e2e-commitcraft.txt`). Start with `mode="stat"`, which is tiny,
+  and then size `max_chars` from it.
+- **Optional arguments.** If your agent's parser treats every listed argument
+  as required (ours does), tell your model the defaults. Gemma left out
+  `max_chars` on its first call.
+
+## Not served yet (specified in tools.md)
+
+- `git_log(n=20, subjects_only=true) -> string`: recent commit subjects for
+  matching house style.
+- `validate_format(message) -> {"valid": bool, "problems": [str]}`: a
+  deterministic Conventional Commits checker.
 
 ## Files
 
 | File | What it is |
 |------|------------|
-| `mcp_server.py` | the server |
-| `workspace/notes.txt` | sample file the tool reads |
-| `mcp_agent.py` | our Lab 6 agent, rewritten as an MCP client (Gemma via Chatterbox) |
-| `transcript-own-agent.txt` | client 1: our agent + Gemma calling the server |
-| `transcript-inspector.txt` | client 2: the official MCP Inspector calling the same server |
-| `../.agents/mcp_config.json` | Antigravity CLI config |
-| `lab7-reflection.md` | the start-of-class reflection |
+| `commitcraft_mcp.py` | **the server** |
+| `test_commitcraft_mcp.py` | tests for `git_diff` against a throwaway repo (`pytest project-b/test_commitcraft_mcp.py`) |
+| `tools.md` | full tool-set spec, including unimplemented tools |
+| `mcp_agent.py` | our agent (Gemma via Chatterbox) as an MCP client: `--server <path>` to point it at any stdio server |
+| `transcript-e2e-commitcraft.txt` | first end-to-end run: real staged diff, our agent, our tool |
+| `context-rot.py` | Lab 8 harness: needle + decoy in code at 1K to 100K tokens (`run`, `plot`, `prompt --trial`) |
+| `context-rot.jsonl`, `context-rot.png` | Lab 8 raw results and plot |
+| `memory-design.md` | what the agent keeps, summarizes and drops, sized from our context-rot curve |
+| `lab8-reflection.md` | Lab 8 prediction and check against the curve |
+| `mcp_server.py`, `workspace/` | in-class Lab 7 server (`line-counter`), kept for the transcripts below |
+| `transcript-own-agent.txt`, `transcript-inspector.txt`, `transcript-agy.txt` | in-class: three clients calling `line-counter` |

@@ -3,6 +3,13 @@
     "line-counter": {
       "command": "python",
       "args": ["project-b/mcp_server.py"]
+<<<<<<< HEAD
+=======
+    },
+    "commitcraft": {
+      "command": "python",
+      "args": ["project-b/commitcraft_mcp.py"]
+>>>>>>> 3436eff80b3a6fccb26bc1ec039a531ff534b754
     }
   }
 }
