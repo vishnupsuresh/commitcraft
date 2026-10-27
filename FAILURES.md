@@ -79,3 +79,20 @@ Got: Called git_diff(mode="stat") but left out max_chars, even though the prompt
 
 Did: Nothing in code yet. Recorded the truncation behaviour in project-b/README.md so the group consuming our server knows. This is the B5 context problem showing up in Week 7: for Lab 8 we will measure stat-only vs. truncated full vs. full diff instead of trusting the 12000 default. Candidate fix: if the result contains "[truncated:", the agent loop adds "you have not seen the whole change" to the TOOL RESULT.
 >>>>>>> 3436eff80b3a6fccb26bc1ec039a531ff534b754
+## lab 8: counted 3 lines when there were 4, at 4K tokens
+
+**input:** count trial from context-rot.py, tokens=4000 depth=0.5 rep=2. ~4K tokens of stdlib python with 4 lines containing COMMITCRAFT-TODO and 4 decoys (commitcraft-todo, Commitcraft-Todo, CommitCraft-TODO) scattered randomly. question at the end asks how many lines have the exact text COMMITCRAFT-TODO, case-sensitive.
+
+to get the exact prompt back:
+`python project-b/context-rot.py prompt --task count --trial 4000 0.5 2`
+
+**expected:** 4
+**got:** 3
+
+**why:** it didn't count any decoys (that would have been 8), it just missed one of the real lines. that's the pattern for basically every miss in the run. every wrong answer but two was too low (both were 9 counted as 10), and it gets worse with length: 6 counted as 2 at 100K, 9 as 4. same kind of question at 1K was right 5/5.
+
+the needle task (find one value next to a near-duplicate) was 30/30 up to 100K. finding one line works, keeping track of several doesn't, even at 4K.
+
+side note: 3 trials first came back empty with APIConnectionError after 11 to 15 minutes. that was the server, not gemma, so we reran them instead of counting them as wrong.
+
+**what we did about it:** this is the same failure as the e2e commit message leaving out files. commitcraft now tracks which files are covered in code (the list from mode="stat") and only gives gemma one file's diff at a time, kept under ~1K tokens. see memory-design.md.

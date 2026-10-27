@@ -138,8 +138,8 @@ should tell the user to stage something, not write a message for an empty commit
 | `tools.md` | full tool-set spec, including unimplemented tools |
 | `mcp_agent.py` | our agent (Gemma via Chatterbox) as an MCP client: `--server <path>` to point it at any stdio server |
 | `transcript-e2e-commitcraft.txt` | first end-to-end run: real staged diff, our agent, our tool |
-| `context-rot.py` | Lab 8 harness: needle + decoy in code at 1K to 100K tokens (`run`, `plot`, `prompt --trial`) |
-| `context-rot.jsonl`, `context-rot.png` | Lab 8 raw results and plot |
+| `context-rot.py` | Lab 8 harness: retrieval and counting tasks in code at 1K to 100K tokens (`run`, `plot`, `prompt --trial`) |
+| `context-rot.jsonl`, `context-rot-count.jsonl`, `context-rot.png` | Lab 8 raw results (retrieval, aggregation) and plot |
 | `memory-design.md` | what the agent keeps, summarizes and drops, sized from our context-rot curve |
 | `lab8-reflection.md` | Lab 8 prediction and check against the curve |
 | `mcp_server.py`, `workspace/` | in-class Lab 7 server (`line-counter`), kept for the transcripts below |
