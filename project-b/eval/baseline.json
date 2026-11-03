@@ -1,0 +1,12 @@
+{
+  "date": "2026-11-03",
+  "score": 0.95,
+  "by_check": {
+    "abstains": 1.0,
+    "commit": 0.9375
+  },
+  "n_cases": 20,
+  "agent": "mcp_agent.py + commitcraft_mcp.py (git_diff only), Gemma via Chatterbox",
+  "results_file": "results/2026-11-03_1019.json",
+  "wall_seconds": 89.0
+}

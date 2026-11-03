@@ -93,3 +93,20 @@ the needle task (find one value next to a near-duplicate) was 30/30 up to 100K. 
 side note: 3 trials first came back empty with APIConnectionError after 11 to 15 minutes. that was the server, not gemma, so we reran them instead of counting them as wrong.
 
 **what we did about it:** this is the same failure as the e2e commit message leaving out files. commitcraft now tracks which files are covered in code (the list from mode="stat") and only gives gemma one file's diff at a time, kept under ~1K tokens. see memory-design.md.
+## lab 9: big staged diff, message missed the actual feature (eval case 14)
+
+**input:** eval case 14, large-diff-truncated. the staged change adds a `--stopwords` option: new `load_stopwords()` in tally/core.py, a new flag in tally/cli.py, and a 1800-line data/stopwords.txt (~16 KB). data/ sorts before tally/, so in `git diff --staged` the data file comes first.
+
+to rerun just this case:
+`python project-b/eval/run.py --ids 14`
+
+**expected:** something like `feat(cli): add --stopwords option to skip words listed in a file`
+**got:** `feat: add stopwords and update tally logic`
+
+**score:** 0.50 (format 1.0, type 1.0, coverage 0.0). missed both groups: it never names the option/flag and never says what it does (skip/ignore/filter words).
+
+**why:** git_diff defaults to max_chars=12000, and the data file alone is bigger than that, so the full diff gets cut before any of the code changes. it knew tally files changed ("update tally logic"), probably from the stat call, but never saw what changed in them. it didn't ask for more either, even though the result ends with `[truncated: ... Try mode="stat" or a larger max_chars.]`. same thing as the lab 7 e2e run, and the same "drops part of the change" pattern as the lab 8 counting test.
+
+the rest of the baseline was 0.95, so this one case is most of what's wrong.
+
+**what we'll do about it:** the per-file loop from memory-design.md (stat first, then one file at a time, ~3000 chars each, code before data). that should make this case 1.0 without touching the scorer. rerun the eval after and compare to the 0.95 baseline.
