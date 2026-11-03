@@ -25,6 +25,7 @@ import sys
 from pathlib import Path
 
 from fastmcp import Client
+from fastmcp.client.transports import PythonStdioTransport
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -89,8 +90,17 @@ def prompt_from_mcp(tools):
     return PROMPT_HEAD + "\n".join(lines) + "\n" + PROMPT_TAIL
 
 
-async def run(task, server, chat, say=print):
-    async with Client(Path(server)) as client:
+async def run(task, server, chat, say=print, env=None, cwd=None, log_file=None):
+    # env/cwd added for Lab 9: eval/run.py starts one server per case, each
+    # pointed at its own throwaway repo via COMMITCRAFT_REPO. Setting
+    # os.environ instead would race between the two concurrent cases, and the
+    # MCP stdio client does not pass the parent's environment through anyway.
+    # log_file takes the server's stderr (FastMCP banner, logs) off the screen.
+    if env or cwd or log_file:
+        target = PythonStdioTransport(script_path=server, env=env, cwd=cwd, log_file=log_file)
+    else:
+        target = Path(server)
+    async with Client(target) as client:
         tools = await client.list_tools()
         # The whole point: the parser's table now comes from the server.
         lab6_parser.TOOL_SPECS = specs_from_mcp(tools)
