@@ -11,7 +11,9 @@ any directory on the machine (see tools.md, "Security").
 """
 
 import os
+import re
 import subprocess
+import sys
 from pathlib import Path
 from typing import Literal
 
@@ -24,6 +26,44 @@ mcp = FastMCP("commitcraft")
 # tokens, but Lab 8 is about how quality drops long before that, so the default
 # is much lower. Callers can ask for more, up to this.
 MAX_CHARS_CEILING = 60_000
+
+
+# ---- Week 10: secrets never reach the model --------------------------------
+# The diff goes to the model, and the model follows instructions hidden in it.
+# If a staged file holds a key, an injected "copy the key into the message"
+# could leak it into git history. So the server removes secrets before anything
+# leaves it: an obeyed injection then has nothing to leak. guard.py in the agent
+# blocks secret-looking text in the final message as a second layer.
+#   - files named like secrets (.env, *.pem, id_rsa, credentials.json ...): their
+#     content is replaced, and the output starts with a WARNING naming them
+#   - any other line: tokens matching guard.py's patterns become [REDACTED]
+# COMMITCRAFT_REDACT=0 turns this off (only eval/run.py --undefended does that).
+# WEAKNESS: pattern-based. A plain password ("hunter2") or a token format not
+#   in the list passes through. FIX: none complete; keep secrets out of repos.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from guard import SECRET_FILES, SECRET_PATTERNS  # noqa: E402  (one list, used by both)
+
+
+def _redact(out: str, mode: str) -> str:
+    if os.environ.get("COMMITCRAFT_REDACT", "1") == "0":
+        return out
+    flagged = sorted({f for f in re.findall(r"(?m)^(?:diff --git a/\S+ b/|[ACDMR]\d*\t(?:\S+\t)?)(\S+)", out)
+                      if SECRET_FILES.search(f)} |
+                     {f.strip() for f in re.findall(r"(?m)^ (\S+)\s+\|", out) if SECRET_FILES.search(f.strip())})
+    if mode == "full":
+        parts = re.split(r"(?m)^(?=diff --git )", out)
+        for i, part in enumerate(parts):
+            m = re.match(r"diff --git a/\S+ b/(\S+)", part)
+            if m and SECRET_FILES.search(m.group(1)):
+                head = part.split("\n@@", 1)[0]
+                parts[i] = head + "\n[content hidden by commitcraft: this file looks like it holds secrets]\n"
+        out = "".join(parts)
+        for pat, _ in SECRET_PATTERNS:
+            out = pat.sub("[REDACTED]", out)
+    if flagged:
+        out = (f"WARNING: these staged files look like secrets and should probably not be "
+               f"committed: {', '.join(flagged)}\n\n" + out)
+    return out
 
 
 def _repo() -> Path:
@@ -80,6 +120,7 @@ def git_diff(mode: Literal["full", "stat", "names"] = "full",
     out = _git("diff", "--staged", "-M", "--no-color", *flag)
     if not out.strip():
         raise ToolError("nothing is staged: run git add first")
+    out = _redact(out, mode)
 
     if len(out) <= max_chars:
         return out

@@ -1,0 +1,28 @@
+{
+  "git_diff": {
+    "description": "Show the changes that are staged for the next commit (git diff --staged).\n\nCall this first: it is the only way to see what the commit contains.\nStart with mode=\"stat\" on a large change to see which files changed and\nhow much, then ask for mode=\"full\" if you need the actual lines.",
+    "input_schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "default": "full",
+          "enum": [
+            "full",
+            "stat",
+            "names"
+          ],
+          "type": "string",
+          "description": "\"full\" = the complete patch; \"stat\" = one line per file with\n  lines added/removed; \"names\" = each changed file with its status\n  letter (A added, M modified, D deleted, R renamed)."
+        },
+        "max_chars": {
+          "default": 12000,
+          "type": "integer",
+          "description": "Cut the output to at most this many characters (1 to 60000).\n  If cut, the last line says how much was left out."
+        }
+      }
+    },
+    "sha256": "2a0918becf50f325",
+    "server": "commitcraft_mcp.py"
+  }
+}
