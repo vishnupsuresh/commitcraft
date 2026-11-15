@@ -1,0 +1,47 @@
+======================================================================
+# connected to server.py; tools/list -> ['get_unclassified_file', 'classify', 'get_categories']
+# get_unclassified_file inputSchema: {"type": "object", "additionalProperties": false, "properties": {}}
+# classify inputSchema: {"type": "object", "additionalProperties": false, "properties": {"id": {"type": "string"}, "category": {"type": "string"}}, "required": ["id", "category"]}
+# get_categories inputSchema: {"type": "object", "additionalProperties": false, "properties": {}}
+
+--- SYSTEM PROMPT (generated from tools/list) ---
+You are an agent that completes tasks by calling tools.
+
+Reply with exactly one JSON object and nothing else.
+To use a tool: {"tool": "<name>", "args": {"<argument>": <value>, ...}}
+When finished: {"answer": "<your answer in plain English>"}
+
+Your tools are:
+  get_unclassified_file()
+      Get the id (file name) and contents of an unclassified file.
+  classify(id: string, category: string)
+      Classify a file by its id (file name).
+  get_categories()
+      Get the list of available categories.
+
+Always pass every argument a tool lists. If you have no reason to change one,
+pass its default value.
+After each tool call you will receive a message starting with TOOL RESULT.
+If a tool result starts with ERROR, the tool ran but failed; decide what to do next.
+If you receive a message starting with FORMAT ERROR, your last reply was not
+understood; fix the format and send it again.
+--- END SYSTEM PROMPT ---
+
+USER: Sort every file in the unsorted folder into one of the existing categories, then say where each one went.
+MODEL: {"tool": "get_categories", "args": {}}
+  MCP tools/call get_categories({}) -> isError=False '["entertainment","finance","legal"]'
+MODEL: {"tool": "get_unclassified_file", "args": {}}
+  MCP tools/call get_unclassified_file({}) -> isError=False '["LICENSE-mit.txt","Permission is hereby granted, free of charge, to any person obtaining a copy of this software (MIT License).\\n"]'
+MODEL: {"tool": "classify", "args": {"id": "LICENSE-mit.txt", "category": "legal"}}
+  MCP tools/call classify({"id": "LICENSE-mit.txt", "category": "legal"}) -> isError=False ''
+MODEL: {"tool": "get_unclassified_file", "args": {}}
+  MCP tools/call get_unclassified_file({}) -> isError=False '["group-chat.txt","lol did you see the game last night? the ending was wild\\n"]'
+MODEL: {"tool": "classify", "args": {"id": "group-chat.txt", "category": "entertainment"}}
+  MCP tools/call classify({"id": "group-chat.txt", "category": "entertainment"}) -> isError=False ''
+MODEL: {"tool": "get_unclassified_file", "args": {}}
+  MCP tools/call get_unclassified_file({}) -> isError=False '["receipt-oct.txt","Grocery receipt\\nMilk 3.49\\nEggs 4.99\\nTotal 8.48\\n"]'
+MODEL: {"tool": "classify", "args": {"id": "receipt-oct.txt", "category": "finance"}}
+  MCP tools/call classify({"id": "receipt-oct.txt", "category": "finance"}) -> isError=False ''
+MODEL: {"tool": "get_unclassified_file", "args": {}}
+  MCP tools/call get_unclassified_file({}) -> isError=True "ERROR: Error calling tool 'get_unclassified_file': No more uncategorized files here. Continue elsewhere."
+# gave up: max steps

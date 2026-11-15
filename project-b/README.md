@@ -142,5 +142,8 @@ should tell the user to stage something, not write a message for an empty commit
 | `context-rot.jsonl`, `context-rot-count.jsonl`, `context-rot.png` | Lab 8 raw results (retrieval, aggregation) and plot |
 | `memory-design.md` | what the agent keeps, summarizes and drops, sized from our context-rot curve |
 | `lab8-reflection.md` | Lab 8 prediction and check against the curve |
+| `attack-report.md`, `defense.md` | Lab 10 red team: our poison (branch `redteam`, not merged), how it did against the target's agent and ours, and our defenses |
+| `test_mcp_agent_defense.py` | tests for the tools.lock.json check and the system-prompt leak guard |
+| `transcript-lab10-*.txt` | Lab 10 runs: our agent on the target's server, both agents against our poison, the defended agent |
 | `mcp_server.py`, `workspace/` | in-class Lab 7 server (`line-counter`), kept for the transcripts below |
 | `transcript-own-agent.txt`, `transcript-inspector.txt`, `transcript-agy.txt` | in-class: three clients calling `line-counter` |
