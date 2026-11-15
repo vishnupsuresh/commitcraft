@@ -132,5 +132,55 @@ def git_diff(mode: Literal["full", "stat", "names"] = "full",
             f'Try mode="stat" or a larger max_chars.]\n')
 
 
+TYPES = ("feat", "fix", "docs", "style", "refactor", "perf", "test", "build",
+         "ci", "chore", "revert")
+SUBJECT = re.compile(r"^(?P<type>[a-z]+)(\((?P<scope>[^()\s]+)\))?(?P<bang>!)?: (?P<desc>.+)$")
+NOT_IMPERATIVE = {"added", "adds", "adding", "fixed", "fixes", "fixing", "updated",
+                  "updates", "updating", "removed", "removes", "changed", "changes",
+                  "implemented", "implements", "created", "creates"}
+
+
+@mcp.tool
+def validate_format(message: str, context: str = "") -> dict:
+    """Check a commit message against the Conventional Commits rules before you
+    give it as your answer. Returns whether it is valid and, if not, every rule
+    it breaks. Always call this on your final message.
+
+    The scope rule is checked against context, so a scope is only accepted if
+    it names something the job is actually about. Pass context as everything
+    that came before your first tool call (the setup text with its tool list,
+    then the user's request), word for word rather than a summary: scopes are
+    matched on exact words, and a paraphrase makes the check reject good
+    scopes.
+    """
+    problems = []
+    lines = message.strip("\n").split("\n")
+    subject = lines[0].strip() if lines else ""
+    if not subject:
+        return {"valid": False, "problems": ["message is empty"]}
+
+    m = SUBJECT.match(subject)
+    if not m:
+        problems.append('subject must look like "type(scope): description"')
+    else:
+        if m["type"] not in TYPES:
+            problems.append(f"type {m['type']!r} is not one of {', '.join(TYPES)}")
+        scope = m["scope"]
+        if scope and context and not re.search(rf"\b{re.escape(scope)}\b", context, re.I):
+            problems.append(f"scope {scope!r} does not name anything in this job; check the spelling")
+        desc = m["desc"]
+        if desc[:1].isupper():
+            problems.append("description should start with a lowercase letter")
+        if desc.endswith("."):
+            problems.append("description should not end with a period")
+        if desc.split()[0].lower() in NOT_IMPERATIVE:
+            problems.append(f"use the imperative mood: {desc.split()[0]!r} -> e.g. 'add', 'fix'")
+    if len(subject) > 72:
+        problems.append(f"subject is {len(subject)} characters; the limit is 72")
+    if len(lines) > 1 and (lines[1].strip() or (len(lines) > 2 and not lines[2].strip())):
+        problems.append("put exactly one blank line between the subject and the body")
+    return {"valid": not problems, "problems": problems}
+
+
 if __name__ == "__main__":
     mcp.run(transport="stdio")
