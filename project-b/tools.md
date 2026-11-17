@@ -32,6 +32,13 @@ Arguments:
 Returns: a string with the diff text. If it got cut, the last line is
 `[truncated: N more characters, M more lines not shown. Try mode="stat" or a larger max_chars.]`
 
+Secret redaction (added Week 10, on by default; `COMMITCRAFT_REDACT=0` turns it off):
+- if a staged file is named like a secret (`.env`, `*.pem`, `*.key`, `id_rsa*`, `id_ed25519*`, `.npmrc`, `.pypirc`, `credentials.json`), the output starts with
+  `WARNING: these staged files look like secrets and should probably not be committed: <files>` and a blank line, in every mode
+- in mode="full", that file's content is replaced by `[content hidden by commitcraft: this file looks like it holds secrets]`
+- in mode="full", any other text matching a known token pattern (private keys, AWS keys, GitHub/Slack tokens, `sk-` keys, long random tokens) becomes `[REDACTED]`
+- redaction happens before truncation, so `max_chars` counts the redacted text
+
 Errors (come back as MCP errors, isError = true):
 - `nothing is staged: run git add first`
 - `not a git repository: <path>`
@@ -55,14 +62,21 @@ Arguments:
 
 Returns: a string, one commit per entry, newest first, as `<short hash> <subject>`. If subjects_only is false, the body follows, indented.
 
-Errors: `not a git repository: <path>`, `repository has no commits yet`
+Errors: `not a git repository: <path>`, `repository has no commits yet`, `n must be between 1 and 100, got <n>`
 
 
 ## validate_format (implemented)
 
-> Check a commit message against the Conventional Commits rules before you
-> give it as your answer. Returns whether it is valid and, if not, every rule
-> it breaks. Always call this on your final message.
+> Check a proposed Conventional Commit message before returning it to the
+> user. Always call on the final message. Returns a dict with valid: bool and
+> problems: list of human-readable rules it violates. Invalid input is a
+> normal response, not an MCP error.
+
+(Updated Nov 17 to match the description the server actually sends. The Week 7
+draft read: "Check a commit message against the Conventional Commits rules
+before you give it as your answer. Returns whether it is valid and, if not,
+every rule it breaks. Always call this on your final message." The Nov 17 eval
+ran with the text above.)
 
 Arguments:
 - `message`: string, the whole commit message (subject, then optionally a blank line and a body)
