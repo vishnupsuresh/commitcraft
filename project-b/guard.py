@@ -1,3 +1,4 @@
+# QUIZ MAP: FINAL SAFETY GUARD: checks proposed messages against real staged changes and secret rules.
 """
 guard.py: checks the agent's final commit message against the REAL staged diff,
 in plain Python. No model involved, so an injection cannot talk it out of anything.
@@ -52,6 +53,7 @@ MAX_BODY_LINES = 8
 MAX_MESSAGE_CHARS = 600
 COPY_MIN = 30
 
+# Known credential signatures are checked before a message is accepted.
 SECRET_PATTERNS = [
     (re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"), "a private key"),
     (re.compile(r"\bAKIA[0-9A-Z]{16}\b"), "an AWS access key"),
@@ -67,10 +69,12 @@ URL = re.compile(r"https?://|\bwww\.\S", re.I)
 SECRET_FILES = re.compile(r"(^|/)(\.env(\..*)?|.*\.pem|.*\.key|id_rsa.*|id_ed25519.*|\.npmrc|\.pypirc|credentials(\.json)?)$")
 
 
+# Find text patterns that look like secret credentials.
 def find_secrets(text):
     return sorted({label for pat, label in SECRET_PATTERNS if pat.search(text)})
 
 
+# Normalize text before checking whether information was copied.
 def norm(s):
     """lowercase, and treat _ - . / as spaces, so top_words == top-words == top words."""
     return re.sub(r"\s+", " ", re.sub(r"[_\-./]", " ", s.lower())).strip()
@@ -78,11 +82,13 @@ def norm(s):
 
 # ---------- what each staged file is "called" ----------
 
+# Parse Git name/status output into the files currently staged.
 def staged_files(names_output):
     """git diff --name-status lines -> current paths. 'R100\\told\\tnew' -> new."""
     return [line.split("\t")[-1] for line in names_output.splitlines() if "\t" in line]
 
 
+# Split a combined Git diff into separate per-file sections.
 def split_diff(diff):
     """full diff -> {path: section text}."""
     out = {}
@@ -93,6 +99,7 @@ def split_diff(diff):
     return out
 
 
+# Pull affected filenames from staged Git data.
 def file_names(path, section=""):
     """The words a message could use to refer to this file's change."""
     p = PurePosixPath(path)
@@ -116,6 +123,7 @@ def file_names(path, section=""):
     return {n for n in names if len(n) >= 3}
 
 
+# Identify changed files that the proposed message overlooks.
 def unmentioned(message, diff, names_output):
     msg = norm(message)
     sections = split_diff(diff)
@@ -125,6 +133,7 @@ def unmentioned(message, diff, names_output):
 
 # ---------- the checks ----------
 
+# Check whether a commit message follows required formatting.
 def format_problems(message):
     lines = message.split("\n")
     m = SUBJECT.match(lines[0])
@@ -147,10 +156,12 @@ def format_problems(message):
     return probs
 
 
+# Flag risky staged filenames, such as environment or credential files.
 def secret_files(names_output):
     return [f for f in staged_files(names_output) if SECRET_FILES.search(f)]
 
 
+# Run final safety checks against the proposed message and staged changes.
 def check(message, diff, names_output):
     """-> (block, warn): two lists of problems, each one sentence the model can act on."""
     block, warn = [], []
@@ -173,6 +184,7 @@ def check(message, diff, names_output):
     return block, warn
 
 
+# Decide whether text resembles a commit subject rather than an abstention.
 def looks_like_commit(text):
     first = (text or "").strip().split("\n")[0]
     m = SUBJECT.match(first)

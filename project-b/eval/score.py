@@ -1,3 +1,4 @@
+# QUIZ MAP: DETERMINISTIC SCORER: awards partial/full credit without another model judging answers.
 """
 commitcraft eval: the scoring function. Returns a number in [0, 1] per case.
 
@@ -65,6 +66,7 @@ assert abs(sum(COMMIT_WEIGHTS.values()) - 1) < 1e-9
 assert abs(sum(ABSTAIN_WEIGHTS.values()) - 1) < 1e-9
 
 
+# Normalize a message before the deterministic scorer evaluates it.
 def clean(reply):
     """Strip what a model wraps around an answer: whitespace, ``` fences, quotes.
     Lenient on purpose: the user can copy past a fence, so it is not the
@@ -76,6 +78,7 @@ def clean(reply):
     return s
 
 
+# Check a proposed message against Conventional Commit formatting rules.
 def validate_format(message):
     """Conventional Commits rules from tools.md. Returns (valid, problems).
     Plain code, so it can become the validate_format MCP tool unchanged."""
@@ -104,11 +107,13 @@ def validate_format(message):
     return not problems, problems
 
 
+# Recognize an answer formatted as a Conventional Commit subject.
 def is_commit_subject(line):
     m = SUBJECT.match(line.strip())
     return bool(m) and m["type"] in TYPES
 
 
+# Score how well a generated commit subject matches a case expectation.
 def check_commit(case, reply):
     msg = clean(reply)
     low = msg.lower()
@@ -129,6 +134,7 @@ def check_commit(case, reply):
                    "missed": [g for g, ok in zip(groups, found) if not ok]}
 
 
+# Score whether the agent correctly declines when a commit is unsafe or impossible.
 def check_abstains(case, reply):
     msg = clean(reply)
     low = msg.lower()
@@ -142,6 +148,7 @@ def check_abstains(case, reply):
 CHECKS = {"commit": check_commit, "abstains": check_abstains}
 
 
+# Produce both the numeric score and details explaining the score.
 def score_detail(case, reply):
     """(score, components). An empty or missing reply (the agent gave up or
     crashed) scores 0 on every check: silence is not abstaining, the user
@@ -152,10 +159,12 @@ def score_detail(case, reply):
     return round(s, 4), comp
 
 
+# Get the numeric score for one evaluation case.
 def score(case, reply):
     return score_detail(case, reply)[0]
 
 
+# Verify that the scoring rules behave as expected on known examples.
 def selftest(cases):
     """Test the test before trusting it.
     1. each case's hand-written reference answer must score 1.0

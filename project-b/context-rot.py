@@ -1,3 +1,4 @@
+# QUIZ MAP: MEMORY EXPERIMENT: measures model reliability when prompts become longer.
 """
 Lab 8: context-rot harness, two tasks on the same padding.
 
@@ -86,6 +87,7 @@ PLOT = HERE / "context-rot.png"
 _write_lock = threading.Lock()
 
 
+# Read the background text used for the context-rot experiment.
 def load_corpus():
     """Concatenate stdlib sources once. sorted() keeps the corpus identical
     across runs on the same Python version."""
@@ -97,12 +99,14 @@ def load_corpus():
     return "\n".join(l for l in text.splitlines() if "commitcraft" not in l.lower()) + "\n"
 
 
+# Insert a target fact into a specified location in the long prompt.
 def insert_at(text, frac, line):
     """Insert a line at the line boundary nearest to frac of the way through."""
     pos = text.rfind("\n", 0, int(len(text) * frac)) + 1
     return text[:pos] + line + text[pos:]
 
 
+# Construct filler text for a test with a controlled context length.
 def haystack(corpus, n_tokens, question, rng):
     budget = int(n_tokens * CHARS_PER_TOKEN) - len(SYSTEM) - len(question)
     if budget > len(corpus):
@@ -112,6 +116,7 @@ def haystack(corpus, n_tokens, question, rng):
     return hay[hay.find("\n") + 1: hay.rfind("\n") + 1]   # whole lines only
 
 
+# Put experimental instructions, filler, and target facts together.
 def build_prompt(task, corpus, n_tokens, depth, rng):
     """Return (messages, truth, info). truth is the exact expected answer."""
     q = QUESTIONS[task]
@@ -136,12 +141,14 @@ def build_prompt(task, corpus, n_tokens, depth, rng):
     return msgs, truth, info
 
 
+# Set up reproducible random choices for a context-rot trial.
 def seed(task, n, depth, rep):
     # "needle" keeps the original seed format so its existing results still
     # match `prompt --trial`; "count" gets its own prefix.
     return f"{n}-{depth}-{rep}" if task == "needle" else f"{task}-{n}-{depth}-{rep}"
 
 
+# Run one model trial and record whether it recovered the target correctly.
 def trial(task, chat, corpus, n, depth, rep):
     msgs, truth, info = build_prompt(task, corpus, n, depth, random.Random(seed(task, n, depth, rep)))
 
@@ -172,6 +179,7 @@ def trial(task, chat, corpus, n, depth, rep):
     return row
 
 
+# Read saved trial records back from the experiment output.
 def load_rows(task):
     f = RESULTS[task]
     if not f.exists():
@@ -182,6 +190,7 @@ def load_rows(task):
     return rows
 
 
+# Drive one complete agent task: ask Gemma, parse replies, call tools, and check answers.
 def run(task, lengths):
     from llm import chat
     corpus = load_corpus()
@@ -196,6 +205,7 @@ def run(task, lengths):
         list(ex.map(lambda j: trial(task, chat, corpus, *j), jobs))
 
 
+# Calculate and display aggregate success rates for experiments.
 def summarize(rows):
     # Errors (dropped connection, server timeout) are infrastructure failures,
     # not wrong answers. Counting them as misses would put the knee where the
@@ -213,6 +223,7 @@ def summarize(rows):
     return by, xs, acc, dec, lat, knee, safe
 
 
+# Make the visualization showing success rates across context lengths.
 def plot():
     import matplotlib
     matplotlib.use("Agg")

@@ -1,8 +1,8 @@
+# QUIZ MAP: MCP TOOLS: exposes Git diff, recent commit history, and commit-format validation.
 """
-commitcraft MCP server (Project B, B5). Serves git_diff over stdio.
+commitcraft MCP server (Project B, B5). Serves git_diff, git_log and validate_format over stdio.
 
-Spec for all three tools is in tools.md. Only git_diff is implemented this week;
-git_log and validate_format are specified but not served yet.
+Spec for all three tools is in tools.md. The three tools follow the interface specified in tools.md.
 
 Which repo: the server reads COMMITCRAFT_REPO (default: the directory the client
 started it in). The model never chooses the repo path. That is deliberate: a
@@ -44,6 +44,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from guard import SECRET_FILES, SECRET_PATTERNS  # noqa: E402  (one list, used by both)
 
 
+# Replace detected secret text with placeholders before returning a Git diff.
 def _redact(out: str, mode: str) -> str:
     if os.environ.get("COMMITCRAFT_REDACT", "1") == "0":
         return out
@@ -66,10 +67,12 @@ def _redact(out: str, mode: str) -> str:
     return out
 
 
+# Choose the repository whose staged changes the MCP tool should inspect.
 def _repo() -> Path:
     return Path(os.environ.get("COMMITCRAFT_REPO", os.getcwd())).resolve()
 
 
+# Run a Git command and handle command failures instead of silently ignoring them.
 def _git(*args: str) -> str:
     try:
         r = subprocess.run(["git", *args], cwd=_repo(), capture_output=True,
@@ -86,6 +89,7 @@ def _git(*args: str) -> str:
     return r.stdout
 
 
+# Return staged Git changes in full, summary, or filename view.
 @mcp.tool
 def git_diff(mode: Literal["full", "stat", "names"] = "full",
              max_chars: int = 12_000) -> str:
@@ -131,6 +135,92 @@ def git_diff(mode: Literal["full", "stat", "names"] = "full",
             f"{left.count(chr(10))} more lines not shown. "
             f'Try mode="stat" or a larger max_chars.]\n')
 
+
+
+VALID_TYPES = frozenset({"feat", "fix", "docs", "style", "refactor", "perf",
+                         "test", "build", "ci", "chore", "revert"})
+BAD_PAST_TENSE = frozenset({"added", "adds", "fixed", "fixes", "updated", "updates",
+                             "removed", "removes", "changed", "changes", "implemented",
+                             "implements", "created", "creates", "improved", "improves",
+                             "refactored", "refactors"})
+
+
+# Return recent commit history so Gemma can match repository message style.
+@mcp.tool
+def git_log(n: int = 20, subjects_only: bool = True) -> str:
+    """Show recent commit messages from this repository, newest first, so you can
+    match the project's existing style (types, scopes, capitalisation). Read this
+    before writing a message for a repository you have not seen.
+
+    Args:
+        n: Number of recent commits, from 1 to 100 (default 20).
+        subjects_only: True for short hash and subject; False also includes
+            each commit's body, indented.
+    """
+    if not 1 <= n <= 100:
+        raise ToolError(f"n must be between 1 and 100, got {n}")
+    try:
+        _git("rev-parse", "--git-dir")
+    except ToolError:
+        raise ToolError(f"not a git repository: {_repo()}")
+    # Separator keeps subjects and bodies from different commits distinct.
+    try:
+        output = _git("log", f"-n{n}", "--format=%h%x1f%s%x1f%b%x1e")
+    except ToolError as exc:
+        if "does not have any commits yet" in str(exc) or "no commits yet" in str(exc):
+            raise ToolError("repository has no commits yet") from exc
+        raise
+    if not output.strip():
+        raise ToolError("repository has no commits yet")
+    entries = []
+    for record in output.strip("\n\x1e").split("\x1e"):
+        parts = record.strip("\n").split("\x1f", 2)
+        if len(parts) != 3:
+            continue
+        sha, subject, body = parts
+        subject = subject.replace("\n", " ")
+        line = f"{sha.strip()} {subject.strip()}"
+        if not subjects_only and body.strip():
+            line += "\n" + "\n".join("    " + x for x in body.strip().splitlines())
+        entries.append(line)
+    return "\n".join(entries)
+
+
+# Check a proposed message against Conventional Commit formatting rules.
+@mcp.tool
+def validate_format(message: str) -> dict:
+    """Check a proposed Conventional Commit message before returning it to the
+    user. Always call on the final message. Returns a dict with valid: bool and
+    problems: list of human-readable rules it violates. Invalid input is a
+    normal response, not an MCP error.
+
+    Args:
+        message: The whole proposed commit message, subject and optional body.
+    """
+    problems = []
+    if not isinstance(message, str) or not message.strip():
+        return {"valid": False, "problems": ["message is empty"]}
+    lines = message.replace("\r\n", "\n").split("\n")
+    subject = lines[0]
+    match = re.fullmatch(r"([a-z]+)(?:\(([a-zA-Z0-9_.-]+)\))?(!)?: (.+)", subject)
+    if not match:
+        problems.append("subject must look like type(scope)!: description (scope and ! optional)")
+    else:
+        kind, scope, bang, desc = match.groups()
+        if kind not in VALID_TYPES:
+            problems.append(f"type '{kind}' is not one of the allowed Conventional Commit types")
+        if desc[0] != desc[0].lower():
+            problems.append("description should start lowercase")
+        if desc.endswith("."):
+            problems.append("description must not end with a period")
+        if desc.split()[0].lower().strip('.,:;') in BAD_PAST_TENSE:
+            problems.append("description should use imperative mood (for example 'add', not 'added')")
+    if len(subject) > 72:
+        problems.append(f"subject is {len(subject)} characters; the limit is 72")
+    if len(lines) > 1 and any(line.strip() for line in lines[1:]):
+        if lines[1] != "" or (len(lines) > 2 and lines[2] == ""):
+            problems.append("separate subject from body with exactly one blank line")
+    return {"valid": not problems, "problems": problems}
 
 if __name__ == "__main__":
     mcp.run(transport="stdio")
