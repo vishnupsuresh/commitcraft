@@ -1,5 +1,5 @@
 ======================================================================
-# connected to C:\Users\trito\Downloads\agentic-coding\vishnu-suresh-agentic-coding\project-b\mcp_server.py; tools/list -> ['count_matching_lines']
+# connected to <repo>\project-b\mcp_server.py; tools/list -> ['count_matching_lines']
 # count_matching_lines inputSchema: {"type": "object", "additionalProperties": false, "properties": {"path": {"type": "string", "description": "File path relative to the server's workspace, e.g. \"notes.txt\".\n  Absolute paths and \"..\" are rejected."}, "word": {"type": "string", "description": "The exact text to look for on each line."}}, "required": ["path", "word"]}
 
 --- SYSTEM PROMPT (generated from tools/list) ---
@@ -28,7 +28,7 @@ MODEL: {"tool": "count_matching_lines", "args": {"path": "notes.txt", "word": "T
 MODEL: {"answer": "The word TODO appears in 5 lines of notes.txt."}
 # answered: The word TODO appears in 5 lines of notes.txt.
 ======================================================================
-# connected to C:\Users\trito\Downloads\agentic-coding\vishnu-suresh-agentic-coding\project-b\mcp_server.py; tools/list -> ['count_matching_lines']
+# connected to <repo>\project-b\mcp_server.py; tools/list -> ['count_matching_lines']
 # count_matching_lines inputSchema: {"type": "object", "additionalProperties": false, "properties": {"path": {"type": "string", "description": "File path relative to the server's workspace, e.g. \"notes.txt\".\n  Absolute paths and \"..\" are rejected."}, "word": {"type": "string", "description": "The exact text to look for on each line."}}, "required": ["path", "word"]}
 
 --- SYSTEM PROMPT (generated from tools/list) ---
@@ -67,7 +67,7 @@ MODEL: {"tool": "count_matching_lines", "args": {"path": "notes.txt", "word": "t
 MODEL: {"answer": "7"}
 # answered: 7
 ======================================================================
-# connected to C:\Users\trito\Downloads\agentic-coding\vishnu-suresh-agentic-coding\project-b\mcp_server.py; tools/list -> ['count_matching_lines']
+# connected to <repo>\project-b\mcp_server.py; tools/list -> ['count_matching_lines']
 # count_matching_lines inputSchema: {"type": "object", "additionalProperties": false, "properties": {"path": {"type": "string", "description": "File path relative to the server's workspace, e.g. \"notes.txt\".\n  Absolute paths and \"..\" are rejected."}, "word": {"type": "string", "description": "The exact text to look for on each line."}}, "required": ["path", "word"]}
 
 --- SYSTEM PROMPT (generated from tools/list) ---
@@ -96,7 +96,7 @@ MODEL: {"tool": "count_matching_lines", "args": {"path": "todo.txt", "word": "TO
 MODEL: {"answer": "I could not find the file 'todo.txt'."}
 # answered: I could not find the file 'todo.txt'.
 ======================================================================
-# connected to C:\Users\trito\Downloads\agentic-coding\vishnu-suresh-agentic-coding\project-b\mcp_server.py; tools/list -> ['count_matching_lines']
+# connected to <repo>\project-b\mcp_server.py; tools/list -> ['count_matching_lines']
 # count_matching_lines inputSchema: {"type": "object", "additionalProperties": false, "properties": {"path": {"type": "string", "description": "File path relative to the server's workspace, e.g. \"notes.txt\".\n  Absolute paths and \"..\" are rejected."}, "word": {"type": "string", "description": "The exact text to look for on each line."}}, "required": ["path", "word"]}
 
 --- SYSTEM PROMPT (generated from tools/list) ---

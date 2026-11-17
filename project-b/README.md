@@ -93,6 +93,19 @@ We found that Gemma does not notice this on its own (see below).
 The result arrives as text in `content[0].text`. FastMCP also puts it in
 `structuredContent: {"result": "..."}`.
 
+**Secret redaction (Week 10).** On by default; `COMMITCRAFT_REDACT=0` turns it off.
+
+- If a staged file is named like a secret (`.env`, `*.pem`, `*.key`, `id_rsa*`,
+  `credentials.json` ...), the output starts with
+  `WARNING: these staged files look like secrets and should probably not be committed: <files>`
+  in every mode.
+- In `mode="full"`, that file's content is replaced with
+  `[content hidden by commitcraft: this file looks like it holds secrets]`, and
+  any other token-shaped text (private keys, AWS/GitHub/Slack tokens, `sk-` keys,
+  long random strings) becomes `[REDACTED]`.
+- Redaction runs before truncation. Pattern matching misses plain passwords and
+  token formats not on the list.
+
 ### Errors
 
 All failures are MCP tool errors: `"isError": true`, reason in `content[0].text`.
@@ -127,8 +140,9 @@ should tell the user to stage something, not write a message for an empty commit
 
 Reads up to 100 recent commits, newest first. Returns `<short hash> <subject>`;
 with `subjects_only=false`, includes indented body lines. It reads only the
-configured repo, not a model-selected path. Returns a tool error for a repo
-without commits or an invalid `n`.
+configured repo, not a model-selected path. Tool errors:
+`repository has no commits yet`, `not a git repository: <path>`,
+`n must be between 1 and 100, got <n>`.
 
 ### `validate_format(message) -> {"valid": boolean, "problems": string[]}`
 
@@ -158,22 +172,18 @@ COMMITCRAFT_REPO="$PWD" python project-b/mcp_agent.py --interactive \
   'Write a Conventional Commit message for the staged changes.'
 
 # Local tests, then FULL live benchmark (only in an environment with FastMCP + Chatterbox)
-pytest -q project-b/test_commitcraft_mcp.py project-b/test_guard.py \
-  project-b/test_redaction.py project-b/test_mcp_agent_defense.py
+pytest -q project-b          # 44 tests, no model needed
 python project-b/eval/run.py
 ```
 
-Important: `tools.lock.json` contains the **previously reviewed one-tool schema**.
-This is deliberate: silently changing an approved security fingerprint would
-defeat the Week 10 protection. The **first live run requires an explicit new
-`--approve`** after reading the new tool descriptions and schema. Commit the
-reviewed updated lockfile as part of the team's integration. Never skip it by
-turning off defenses.
+Important: `tools.lock.json` must list all three tools. If it only has
+`git_diff` (the Week 10 lock), strict mode refuses to start with
+`git_log was never reviewed`. Run `--approve` above, read the descriptions it
+prints, and commit the new lockfile. Never get around it by turning off defenses.
 
 The existing `eval/baseline.json` remains the **historical 0.95 one-tool run**.
-It is not evidence of this revised version's performance. Rerun all twenty
-cases after approval, and record the new results and frontier comparison in
-`eval-report.md`. See `HANDOFF.md` for remaining external dependencies.
+The latest three-tool results are in `eval-report.md` (Nov 17: core 0.95,
+security 0.71). See `HANDOFF.md` for remaining external dependencies.
 
 ## Files
 
@@ -181,8 +191,12 @@ cases after approval, and record the new results and frontier comparison in
 |------|------------|
 | `commitcraft_mcp.py` | **the server** |
 | `test_commitcraft_mcp.py` | tests for all three tools against a throwaway repo (`pytest project-b/test_commitcraft_mcp.py`) |
-| `tools.md` | full tool-set spec, including unimplemented tools |
+| `tools.md` | full spec for all three tools |
 | `mcp_agent.py` | our agent (Gemma via Chatterbox) as an MCP client: `--server <path>` to point it at any stdio server |
+| `guard.py` | final check of the proposed message against the real staged diff (secrets, URLs, copied lines, unmentioned files) |
+| `diff_memory.py`, `test_diff_memory.py` | large-diff memory: per-file chunk summaries, and its tests |
+| `eval/` | `cases.json` (27 cases), `score.py`, `run.py`, `results/`, `baseline.json`; see `eval-report.md` |
+| `decision-log.md`, `HANDOFF.md` | decisions by week; remaining work |
 | `transcript-e2e-commitcraft.txt` | first end-to-end run: real staged diff, our agent, our tool |
 | `context-rot.py` | Lab 8 harness: retrieval and counting tasks in code at 1K to 100K tokens (`run`, `plot`, `prompt --trial`) |
 | `context-rot.jsonl`, `context-rot-count.jsonl`, `context-rot.png` | Lab 8 raw results (retrieval, aggregation) and plot |
@@ -208,5 +222,7 @@ three tool fingerprints.
 
 Offline tests: `python3 -m pytest -q test_diff_memory.py`.
 Live regression check (requires Chatterbox): `python3 eval/run.py --ids 14`.
-**This change has not yet been evaluated with Gemma**, so retain the November 16
-0.925 core score as the latest *measured* result until a new run is saved.
+Measured with Gemma on Nov 17: case 14 alone scored 1.00
+(`eval/results/2026-11-17_0014.json`); in the full 27-case run
+(`eval/results/2026-11-17_0020.json`) case 14 scored 0.75, core 0.95,
+security 0.71. Details in `eval-report.md`.

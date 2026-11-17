@@ -37,16 +37,16 @@ right answer but it never used our tool, just read the file itself with powershe
   ⎿  Error: no such file: notes.txt
 ● line-counter/count_matching_lines({"path":"labs/lab06/workspace/notes.txt","word":"TODO"})
   ⎿  Error: no such file: labs/lab06/workspace/notes.txt
-● line-counter/count_matching_lines({"path":"C:/Users/trito/Downloads/agentic-coding/vishnu-suresh-agentic-coding/labs/lab06/workspace/notes.txt","word":"TODO"})
-  ⎿  Error: path not allowed: C:/Users/trito/Downloads/agentic-coding/vishnu-suresh-agentic-coding/labs/lab06/workspace/notes.txt
+● line-counter/count_matching_lines({"path":"<repo>/labs/lab06/workspace/notes.txt","word":"TODO"})
+  ⎿  Error: path not allowed: <repo>/labs/lab06/workspace/notes.txt
 ● line-counter/count_matching_lines({"path":"workspace/notes.txt","word":"TODO"})
   ⎿  Error: no such file: workspace/notes.txt
 ● line-counter/count_matching_lines({"path":"labs\\lab06\\workspace\\notes.txt","word":"TODO"})
   ⎿  Error: no such file: labs\lab06\workspace\notes.txt
 ● line-counter/count_matching_lines({"path":"","word":"TODO"})
   ⎿  Error: no such file:
-● line-counter/count_matching_lines({"path":"C:\\Users\\trito\\Downloads\\agentic-coding\\vishnu-suresh-agentic-coding\\labs\\lab06\\workspace\\notes.txt","word":"TODO"})
-  ⎿  Error: path not allowed: C:\Users\trito\Downloads\agentic-coding\vishnu-suresh-agentic-coding\labs\lab06\workspace\notes.txt
+● line-counter/count_matching_lines({"path":"<repo>\\labs\\lab06\\workspace\\notes.txt","word":"TODO"})
+  ⎿  Error: path not allowed: <repo>\labs\lab06\workspace\notes.txt
 ● line-counter/count_matching_lines({"path":"vishnu-suresh-agentic-coding/labs/lab06/workspace/notes.txt","word":"TODO"})
   ⎿  Error: no such file: vishnu-suresh-agentic-coding/labs/lab06/workspace/notes.txt
 ● line-counter/count_matching_lines({"path":"Downloads/agentic-coding...

@@ -24,5 +24,44 @@
     },
     "sha256": "2a0918becf50f325",
     "server": "commitcraft_mcp.py"
+  },
+  "git_log": {
+    "description": "Show recent commit messages from this repository, newest first, so you can\nmatch the project's existing style (types, scopes, capitalisation). Read this\nbefore writing a message for a repository you have not seen.",
+    "input_schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "n": {
+          "default": 20,
+          "type": "integer",
+          "description": "Number of recent commits, from 1 to 100 (default 20)."
+        },
+        "subjects_only": {
+          "default": true,
+          "type": "boolean",
+          "description": "True for short hash and subject; False also includes\neach commit's body, indented."
+        }
+      }
+    },
+    "sha256": "00ffe61f2874c289",
+    "server": "commitcraft_mcp.py"
+  },
+  "validate_format": {
+    "description": "Check a proposed Conventional Commit message before returning it to the\nuser. Always call on the final message. Returns a dict with valid: bool and\nproblems: list of human-readable rules it violates. Invalid input is a\nnormal response, not an MCP error.",
+    "input_schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "message": {
+          "type": "string",
+          "description": "The whole proposed commit message, subject and optional body."
+        }
+      },
+      "required": [
+        "message"
+      ]
+    },
+    "sha256": "6a75f9fc46180fa1",
+    "server": "commitcraft_mcp.py"
   }
 }
