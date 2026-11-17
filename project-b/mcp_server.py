@@ -1,3 +1,4 @@
+# QUIZ MAP: LAB EXAMPLE SERVER: simple file-counting MCP tool; separate from CommitCraft tools.
 """
 Lab 7: Lab 6's count_matching_lines tool, served over MCP (stdio).
 
@@ -30,6 +31,7 @@ WORKSPACE = Path(
 mcp = FastMCP("line-counter")
 
 
+# Resolve an allowed workspace path for the Lab MCP example server.
 def _get_path(path: str) -> Path:
     """
     Map a client-supplied path to a real file inside WORKSPACE, or raise.
@@ -48,6 +50,7 @@ def _get_path(path: str) -> Path:
     return full
 
 
+# Count lines containing a search term and return the result as an MCP tool.
 @mcp.tool
 def count_matching_lines(path: str, word: str) -> int:
     """Count how many lines of a text file contain a word.

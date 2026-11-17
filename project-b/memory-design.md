@@ -68,3 +68,20 @@ this also means the `max_chars` default in commitcraft_mcp.py (12000, a placehol
 - 5 trials per point is small. 2/5 at 4K could really be anywhere from about 12% to 77%. 1K and 4K are the only points that matter for the decision, so those are the ones to rerun with more trials
 - token counts are estimated (3.5 chars per token), not measured
 - the question always comes after the context. putting it first might change things
+
+## Nov 17 implementation note (local tests only)
+
+`diff_memory.py` now keeps the deterministic staged-file checklist in code,
+reads per-file diffs and breaks long output into <=2,800-character chunks.
+`mcp_agent.py` uses this path when a full diff is truncated or longer than
+10,000 characters. Each chunk gets a short Gemma summary; raw text is not
+retained in the final agent context. Summary failures and exceeding a bounded
+40-file/64-chunk budget are explicit errors, not silent omissions. The
+existing final guard is still responsible for detecting unsafe output.
+
+Three local tests cover lossless chunking, full file inventory including the
+last changed file, and secret-file hiding. The complete offline test suite
+passes with a FastMCP test substitute. **Gemma's outcome on case 14 remains
+unmeasured after this change**. Run `python3 eval/run.py --ids 14` and compare
+with the recorded Nov 16 failure before claiming improvement. The prior
+context-rot measurements above are unchanged.

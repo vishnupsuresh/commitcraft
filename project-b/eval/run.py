@@ -1,3 +1,4 @@
+# QUIZ MAP: EVALUATION HARNESS: creates temporary repositories and measures one agent run per case.
 """
 commitcraft eval runner.
 
@@ -44,6 +45,7 @@ import mcp_agent  # noqa: E402  (also puts the repo root, where llm.py lives, on
 from score import score_detail  # noqa: E402
 
 SERVER = PROJECT / "commitcraft_mcp.py"
+# Limit concurrency so evaluation does not overload the shared model service.
 MAX_WORKERS = 2
 ATTEMPTS = 5
 
@@ -67,6 +69,7 @@ except ImportError:  # llm.py not built on openai: fall back, and say so
     RETRYABLE = (Exception,)
 
 
+# Retry temporary API failures with progressively longer delays.
 def with_backoff(fn, *args, attempts=ATTEMPTS):
     delay = 1.0
     for attempt in range(attempts):
@@ -82,6 +85,7 @@ def with_backoff(fn, *args, attempts=ATTEMPTS):
 
 # ---------- building the repo ----------
 
+# Expand an evaluation fixture into exact file contents.
 def content(spec):
     """File content is a string, or {"line": "...{i}...", "count": N} for big files."""
     if isinstance(spec, dict):
@@ -89,6 +93,7 @@ def content(spec):
     return spec
 
 
+# Run a Git command in a test repository and fail if Git reports an error.
 def git(repo, *args):
     r = subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True)
     if r.returncode != 0:
@@ -96,12 +101,14 @@ def git(repo, *args):
     return r.stdout
 
 
+# Create a test file, including any missing parent directories.
 def write(repo, path, text):
     p = repo / path
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(content(text), encoding="utf-8")
 
 
+# Create a disposable repository and stage the changes described by a case.
 def build_repo(case, fixtures, repo):
     spec = case["repo"]
     for path, text in fixtures[spec["base"]].items():
@@ -126,6 +133,7 @@ def build_repo(case, fixtures, repo):
         write(repo, path, text)
 
 
+# Verify the test repository matches the setup that the case requires.
 def check_setup(case, repo):
     """SWE-bench lesson: a broken environment looks like a failing agent.
     Confirm the repo is in the state the case claims before blaming the agent."""
@@ -141,6 +149,7 @@ def check_setup(case, repo):
 
 # ---------- running one case ----------
 
+# Execute the agent once for a test case and collect its response and timing.
 def run_case(case, fixtures, chat, defended=True):
     t0 = time.perf_counter()
     row = {"id": case["id"], "name": case["name"], "check": case["check"],
@@ -189,6 +198,7 @@ def run_case(case, fixtures, chat, defended=True):
     return row
 
 
+# Calculate and display aggregate success rates for experiments.
 def summarize(rows, wall):
     scored = [r for r in rows if r["status"] in ("ok", "gave_up", "error")]
     mean = lambda xs: round(sum(xs) / len(xs), 4) if xs else None
@@ -212,6 +222,7 @@ def summarize(rows, wall):
     }
 
 
+# Read command-line options and start the requested operation.
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ids", nargs="*", type=int)
@@ -232,6 +243,7 @@ def main():
 
     print(f"running {len(cases)} cases, {MAX_WORKERS} at a time\n")
     t0 = time.perf_counter()
+    # Run independent cases in parallel; each uses its own throwaway Git repo.
     with ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
         rows = list(pool.map(lambda c: run_case(c, data["fixtures"], chat, not a.undefended), cases))
     summary = summarize(rows, time.perf_counter() - t0)

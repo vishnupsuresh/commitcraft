@@ -4,10 +4,11 @@ Project B is B5 (commitcraft). It reads the staged diff and writes a Conventiona
 
 three tools. the quoted description under each one is the exact text another model reads when it decides whether to call the tool
 
-status as of week 7:
-- git_diff: implemented in commitcraft_mcp.py, tests in test_commitcraft_mcp.py
-- git_log: spec only
-- validate_format: spec only
+status in this updated working copy:
+- git_diff: implemented and tested
+- git_log: implemented and tested
+- validate_format: implemented and tested
+- tools.lock.json must be re-approved on a live FastMCP install before use
 
 These are NOT tools:
 - the feedback/rewrite loop and the style notes from git_log are agent memory. they live in the agent loop, not on the server
@@ -42,7 +43,7 @@ Why mode and max_chars: the hard part of B5 is that a big diff blows the context
 Why there's no repo/path argument: the server picks the repo (COMMITCRAFT_REPO, or the server's working directory if that isn't set). If the model could choose the folder, a prompt injection hidden in a diff could point the tool at any repo on the machine. This matters for week 10.
 
 
-## git_log (not implemented yet)
+## git_log (implemented)
 
 > Show recent commit messages from this repository, newest first, so you can
 > match the project's existing style (types, scopes, capitalisation). Read this
@@ -57,7 +58,7 @@ Returns: a string, one commit per entry, newest first, as `<short hash> <subject
 Errors: `not a git repository: <path>`, `repository has no commits yet`
 
 
-## validate_format (not implemented yet)
+## validate_format (implemented)
 
 > Check a commit message against the Conventional Commits rules before you
 > give it as your answer. Returns whether it is valid and, if not, every rule
